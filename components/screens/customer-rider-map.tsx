@@ -2,7 +2,8 @@
 
 import { useEffect, useMemo, useState } from "react"
 import { divIcon, latLngBounds, type LatLngTuple } from "leaflet"
-import { MapContainer, Marker, TileLayer, useMap } from "react-leaflet"
+import { MapContainer, Marker, useMap } from "react-leaflet"
+import { MapSizeFix, SafeTileLayer, moveWhenSized } from "@/components/maps/map-helpers"
 import useSWR from "swr"
 import { MapPin } from "lucide-react"
 import { createClient } from "@/lib/supabase/client"
@@ -60,13 +61,13 @@ function FollowRider({ position, dropoff }: { position: LatLngTuple; dropoff: La
   const map = useMap()
   const [lat, lng] = position
   const [dLat, dLng] = dropoff ?? [null, null]
-  useEffect(() => {
+  useEffect(() => moveWhenSized(map, () => {
     if (dLat !== null && dLng !== null) {
       map.flyToBounds(latLngBounds([[lat, lng], [dLat, dLng]]), { padding: [40, 40], maxZoom: 16, duration: 0.7 })
     } else {
       map.flyTo([lat, lng], Math.max(map.getZoom(), 15), { animate: true, duration: 0.7 })
     }
-  }, [map, lat, lng, dLat, dLng])
+  }), [map, lat, lng, dLat, dLng])
   return null
 }
 
@@ -86,8 +87,13 @@ function formatDistance(metres: number) {
   return `about ${(metres / 1_000).toFixed(1)} km`
 }
 
+/** "Updated just now / 5 min ago / 3 h ago / 5 days ago". */
 function formatLocationAge(seconds: number) {
-  return `Updated ${seconds} ${seconds === 1 ? "second" : "seconds"} ago`
+  if (seconds < 60) return "Updated just now"
+  if (seconds < 3_600) return `Updated ${Math.floor(seconds / 60)} min ago`
+  if (seconds < 86_400) return `Updated ${Math.floor(seconds / 3_600)} h ago`
+  const days = Math.floor(seconds / 86_400)
+  return `Updated ${days} ${days === 1 ? "day" : "days"} ago`
 }
 
 export default function CustomerRiderMap({ riderId, riderName, dropoff = null }: CustomerRiderMapProps) {
@@ -153,10 +159,8 @@ export default function CustomerRiderMap({ riderId, riderName, dropoff = null }:
       {position ? (
         <div role="region" aria-label={`Live map showing ${riderName}`} className="h-[280px] w-full overflow-hidden bg-secondary sm:h-[320px]">
           <MapContainer center={position} zoom={15} scrollWheelZoom={false} className="h-full w-full">
-            <TileLayer
-              attribution='&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a> contributors'
-              url="https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png"
-            />
+            <SafeTileLayer />
+            <MapSizeFix />
             <FollowRider position={position} dropoff={dropoffPoint} />
             <Marker position={position} icon={riderIcon} title={riderName} alt={`${riderName} location`} />
             {dropoffPoint ? <Marker position={dropoffPoint} icon={dropoffIcon} title="Your drop-off point" alt="Your drop-off point" /> : null}
