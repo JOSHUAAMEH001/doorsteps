@@ -2,7 +2,8 @@
 
 import { useEffect, useMemo } from "react"
 import { divIcon, latLngBounds, type LatLngTuple } from "leaflet"
-import { MapContainer, Marker, Popup, TileLayer, useMap } from "react-leaflet"
+import { MapContainer, Marker, Popup, useMap } from "react-leaflet"
+import { MapSizeFix, SafeTileLayer, moveWhenSized } from "@/components/maps/map-helpers"
 
 /** ESUT Agbani campus, used when no rider is sharing a location. */
 const ESUT_AGBANI: LatLngTuple = [6.3076, 7.5197]
@@ -30,11 +31,13 @@ function FitToMarkers({ markers }: { markers: FleetMarker[] }) {
   const key = markers.map((m) => m.id).join(",")
   useEffect(() => {
     if (markers.length === 0) return
-    if (markers.length === 1) {
-      map.setView([markers[0].lat, markers[0].lng], 15)
-      return
-    }
-    map.fitBounds(latLngBounds(markers.map((m) => [m.lat, m.lng] as LatLngTuple)), { padding: [40, 40], maxZoom: 16 })
+    return moveWhenSized(map, () => {
+      if (markers.length === 1) {
+        map.setView([markers[0].lat, markers[0].lng], 15)
+        return
+      }
+      map.fitBounds(latLngBounds(markers.map((m) => [m.lat, m.lng] as LatLngTuple)), { padding: [40, 40], maxZoom: 16 })
+    })
     // Refit only when the set of riders changes, not on every position update.
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [map, key])
@@ -46,10 +49,8 @@ export default function FleetMap({ markers, className }: { markers: FleetMarker[
   return (
     <div className={className ?? "h-[360px] w-full overflow-hidden rounded-xl bg-secondary"} role="region" aria-label={`Live map with ${markers.length} rider${markers.length === 1 ? "" : "s"}`}>
       <MapContainer center={center} zoom={15} scrollWheelZoom={false} className="h-full w-full">
-        <TileLayer
-          attribution='&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a> contributors'
-          url="https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png"
-        />
+        <SafeTileLayer />
+        <MapSizeFix />
         <FitToMarkers markers={markers} />
         {markers.map((marker) => (
           <Marker key={marker.id} position={[marker.lat, marker.lng]} icon={marker.stale ? staleIcon : liveIcon} title={marker.title} alt={marker.title}>

@@ -2,7 +2,8 @@
 
 import { useEffect, useMemo } from "react"
 import { divIcon, type LatLngTuple, type Marker as LeafletMarker } from "leaflet"
-import { MapContainer, Marker, TileLayer, useMap } from "react-leaflet"
+import { MapContainer, Marker, useMap } from "react-leaflet"
+import { MapSizeFix, SafeTileLayer, moveWhenSized } from "@/components/maps/map-helpers"
 
 const pinIcon = divIcon({
   className: "",
@@ -14,9 +15,9 @@ const pinIcon = divIcon({
 function Recenter({ position }: { position: LatLngTuple }) {
   const map = useMap()
   const [lat, lng] = position
-  useEffect(() => {
+  useEffect(() => moveWhenSized(map, () => {
     map.setView([lat, lng], Math.max(map.getZoom(), 17), { animate: true })
-  }, [map, lat, lng])
+  }), [map, lat, lng])
   return null
 }
 
@@ -33,10 +34,8 @@ export default function LocationPinMap({ lat, lng, onMove }: { lat: number; lng:
   return (
     <div className="h-44 w-full overflow-hidden rounded-2xl border border-border bg-secondary">
       <MapContainer center={position} zoom={17} scrollWheelZoom={false} className="h-full w-full">
-        <TileLayer
-          attribution='&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a> contributors'
-          url="https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png"
-        />
+        <SafeTileLayer />
+        <MapSizeFix />
         <Recenter position={position} />
         <Marker position={position} icon={pinIcon} draggable eventHandlers={handlers} title="Your drop-off point" alt="Your drop-off point. Drag to adjust." keyboard />
       </MapContainer>
