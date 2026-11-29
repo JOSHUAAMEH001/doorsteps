@@ -1,8 +1,8 @@
 -- =============================================================================
 -- Order price integrity (audit finding DB-01)
--- STATUS: NOT APPLIED. Waiting for the owner's approval.
---         Rollback-tested on production 2026-11-29 inside one transaction that was never
---         committed (see the PR description for the results).
+-- STATUS: APPLIED to production 2026-11-29 (owner approved: "APPROVE BOTH migration").
+--         Rollback-tested before applying, and verified again after applying, each time
+--         inside a transaction that was never committed (results in PR #45).
 --
 -- Problem (audit 2026-11-29):
 --   * A signed-in customer can INSERT into public.orders directly through the REST API
