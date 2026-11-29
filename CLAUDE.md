@@ -159,5 +159,13 @@ Data safety → security → authentication → DB integrity → existing functi
   - Adds order triggers `orders_notify_new` (deferred, insert) and `orders_notify` (update). Both are wrapped so they never block an order.
   - Adds the statement trigger `notifications_push_kick`, which calls the Edge Function **`send-push`** (deployed, `verify_jwt` off, checks the secret).
   - Devices are never deleted; they are switched off with `revoked_at`. PR #42.
+- 2026-11-29 `order_price_integrity` (owner approved; rollback-tested before, verified after). PR #45.
+  - `orders_guard`: on a customer INSERT the fee is forced to `current_delivery_fee()`, subtotal to 0 and total to the fee; real totals come from the items.
+  - `order_items_guard`: customer item inserts only while the order is pending, and only from the order's restaurant.
+  - New CHECK `orders_delivery_fee_nonnegative`.
+  - Admin, vendor, rider, server-side paths and `place_order` unchanged. The tests used up 2 order-code numbers.
+- 2026-11-29 `push_text_no_addresses` (owner approved; rollback-tested before, verified after). PR #45.
+  - `notify_order_event`: the two rider messages no longer contain the customer's address.
+  - The 2 older notifications that contain an address were left as they are.
 - Tooling note: the Supabase MCP connector asks for a confirmation this editor can't show whenever SQL contains DROP / DELETE FROM / TRUNCATE (even inside function bodies), so those calls are auto-declined. Write additive SQL (`create or replace trigger`, no `drop ... if exists`), or ask the owner to run the statement themselves.
 - Bank transfer account (owner-confirmed): Moniepoint · 3001422614 · Doorsteps Campus Logistics Limited (`lib/payment-details.ts`). Admins confirm transfers in Admin → Payments.
