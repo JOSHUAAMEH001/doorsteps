@@ -78,7 +78,11 @@ function useCountdown() {
 
 /* ------------------------------------------------------------------ page --- */
 
-export function LandingPage() {
+/**
+ * appLinks: show "Log in" / "Sign up" buttons into the app. On at "/" for logged-out visitors,
+ * off at /join so that page is unchanged.
+ */
+export function LandingPage({ appLinks = false }: { appLinks?: boolean } = {}) {
   const root = useRef<HTMLDivElement>(null)
   const [flow, setFlow] = useState<Flow>(null)
   const [vendorName, setVendorName] = useState("")
@@ -205,7 +209,7 @@ export function LandingPage() {
       {/* Hidden while an application form is open: it would show through the form's opening animation. */}
       {motionAllowed && flow === null ? <MotionToggle paused={paused} onToggle={() => setPaused((p) => !p)} highlight={hint} /> : null}
       <a href="#main" className="sr-only focus:not-sr-only focus:fixed focus:left-4 focus:top-4 focus:z-[90] focus:rounded-xl focus:bg-white focus:px-4 focus:py-2 focus:font-bold">Skip to content</a>
-      <Nav onWaitlist={toWaitlist} onVendor={() => open("vendor")} onRider={() => open("rider")} />
+      <Nav onWaitlist={toWaitlist} onVendor={() => open("vendor")} onRider={() => open("rider")} appLinks={appLinks} />
       <main id="main">
         <Hero onWaitlist={toWaitlist} onVendor={() => open("vendor")} onRider={() => open("rider")} />
         <Marquee />
@@ -236,7 +240,7 @@ const LINKS = [
   { href: "#about", label: "About DOORS" },
 ]
 
-function Nav({ onWaitlist, onVendor, onRider }: { onWaitlist: () => void; onVendor: () => void; onRider: () => void }) {
+function Nav({ onWaitlist, onVendor, onRider, appLinks = false }: { onWaitlist: () => void; onVendor: () => void; onRider: () => void; appLinks?: boolean }) {
   const [open, setOpen] = useState(false)
   const [scrolled, setScrolled] = useState(false)
   useEffect(() => {
@@ -261,8 +265,14 @@ function Nav({ onWaitlist, onVendor, onRider }: { onWaitlist: () => void; onVend
         <ul className="ml-auto hidden items-center gap-1 lg:flex">
           {LINKS.map((l) => <li key={l.href}><a href={l.href} className="rounded-xl px-3.5 py-2 text-sm font-bold text-[#404040] transition-colors hover:bg-[#F3F3F3] hover:text-[#171717]">{l.label}</a></li>)}
         </ul>
-        <button type="button" onClick={onWaitlist} className="ml-auto hidden min-h-11 items-center rounded-2xl bg-[#D71920] px-5 text-sm font-extrabold text-white shadow-[0_10px_20px_-12px_rgb(215_25_32/0.9)] transition-transform hover:-translate-y-0.5 sm:inline-flex lg:ml-2">Join the waitlist</button>
-        <button type="button" onClick={() => setOpen(true)} aria-label="Open menu" aria-expanded={open} className="ml-auto flex size-11 items-center justify-center rounded-2xl bg-[#171717] text-white sm:ml-0 lg:hidden"><Menu aria-hidden="true" className="size-5" /></button>
+        {appLinks ? (
+          <div className="ml-auto flex items-center gap-2 lg:ml-2">
+            <Link href="/?auth=login" className="inline-flex min-h-11 items-center rounded-2xl border-2 border-[#171717] px-4 text-sm font-extrabold text-[#171717] transition-colors hover:bg-[#171717] hover:text-white">Log in</Link>
+            <Link href="/?auth=signup" className="hidden min-h-11 items-center rounded-2xl bg-[#171717] px-4 text-sm font-extrabold text-white transition-colors hover:bg-black sm:inline-flex">Sign up</Link>
+          </div>
+        ) : null}
+        <button type="button" onClick={onWaitlist} className={cn("hidden min-h-11 items-center rounded-2xl bg-[#D71920] px-5 text-sm font-extrabold text-white shadow-[0_10px_20px_-12px_rgb(215_25_32/0.9)] transition-transform hover:-translate-y-0.5 sm:inline-flex lg:ml-2", !appLinks && "ml-auto")}>Join the waitlist</button>
+        <button type="button" onClick={() => setOpen(true)} aria-label="Open menu" aria-expanded={open} className={cn("flex size-11 items-center justify-center rounded-2xl bg-[#171717] text-white sm:ml-0 lg:hidden", !appLinks && "ml-auto")}><Menu aria-hidden="true" className="size-5" /></button>
       </nav>
       {open ? (
         <div role="dialog" aria-modal="true" aria-label="Menu" className="fixed inset-0 z-[70] flex flex-col bg-[#171717] text-white [animation:landing-fade_.2s_ease-out] lg:hidden">
@@ -278,6 +288,12 @@ function Nav({ onWaitlist, onVendor, onRider }: { onWaitlist: () => void; onVend
             ))}
           </ul>
           <div className="grid gap-2 p-4 pb-[max(1rem,env(safe-area-inset-bottom))]">
+            {appLinks ? (
+              <div className="grid grid-cols-2 gap-2">
+                <Link href="/?auth=login" className="flex min-h-13 items-center justify-center rounded-2xl border-2 border-white font-extrabold">Log in</Link>
+                <Link href="/?auth=signup" className="flex min-h-13 items-center justify-center rounded-2xl bg-white font-extrabold text-[#171717]">Sign up</Link>
+              </div>
+            ) : null}
             <button type="button" onClick={() => { setOpen(false); onWaitlist() }} className="min-h-13 rounded-2xl bg-[#D71920] font-extrabold">Join the customer waitlist</button>
             <div className="grid grid-cols-2 gap-2">
               <button type="button" onClick={() => { setOpen(false); onVendor() }} className="min-h-13 rounded-2xl bg-white font-extrabold text-[#171717]">Become a vendor</button>

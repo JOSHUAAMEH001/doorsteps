@@ -35,8 +35,8 @@ function authErrorMessage(error: unknown, mode: "login" | "signup") {
 }
 
 export function AuthScreen() {
-  const { navigate, signIn, cart } = useApp()
-  const [mode, setMode] = useState<"login" | "signup">("login")
+  const { navigate, signIn, cart, params } = useApp()
+  const [mode, setMode] = useState<"login" | "signup">(params.authMode === "signup" ? "signup" : "login")
   const [fullName, setFullName] = useState("")
   const [email, setEmail] = useState("")
   const [password, setPassword] = useState("")
