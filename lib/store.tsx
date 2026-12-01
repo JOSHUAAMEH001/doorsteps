@@ -46,6 +46,8 @@ export interface NavParams {
   category?: CategoryId
   orderCode?: string
   searchQuery?: string
+  /** Login screen only: open on "Create an account" (from the landing page's Sign up button). */
+  authMode?: "signup"
 }
 
 /** Which main tab a screen belongs to, so the nav highlights the right one on sub-screens. */

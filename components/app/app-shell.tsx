@@ -38,7 +38,7 @@ import { cn } from "@/lib/utils"
 import { useSignOut } from "@/components/dashboard/shell"
 import { CartConflictDialog } from "@/components/app/cart-conflict-dialog"
 import { OrderingClosedDialog } from "@/components/app/ordering-closed-dialog"
-import { hasPendingRecovery } from "@/lib/auth-recovery"
+import { useForwardAuthLinks } from "@/components/app/auth-link-forwarder"
 import { InstallPrompt } from "@/components/pwa/install-prompt"
 import { useNotificationLinks, useUnreadNotifications } from "@/lib/use-notifications"
 
@@ -83,28 +83,6 @@ function getNavigationItems(role: ReturnType<typeof useApp>["role"]): Navigation
     )
   }
   return items
-}
-
-/**
- * Auth emails can land on "/" (Supabase falls back to the Site URL when a redirect URL
- * isn't allow-listed). Forward password-recovery links to the reset page and sign-up
- * confirmations to the callback, instead of showing the splash/sign-up screen.
- */
-function useForwardAuthLinks() {
-  useEffect(() => {
-    const url = new URL(window.location.href)
-    const hash = new URLSearchParams(url.hash.replace(/^#/, ""))
-    const code = url.searchParams.get("code")
-    const isRecovery = hash.get("type") === "recovery" || url.searchParams.get("type") === "recovery"
-    // Error params on "/" only ever come from Supabase email links (expired / already used).
-    // Send them to a page that explains it, instead of silently showing the splash screen.
-    const linkError = Boolean(url.searchParams.get("error_code") || hash.get("error_code"))
-    if (isRecovery || linkError || (code && hasPendingRecovery())) {
-      window.location.replace(`/reset-password${url.search}${url.hash}`)
-    } else if (code) {
-      window.location.replace(`/auth/callback?code=${encodeURIComponent(code)}`)
-    }
-  }, [])
 }
 
 export function AppShell() {
