@@ -15,6 +15,14 @@ const nextConfig = {
         }]
       : [],
   },
+  // Short links for recruitment. Temporary (307) so they can change after launch.
+  // The #fragment opens the matching form on /join (landing-page.tsx reads location.hash).
+  async redirects() {
+    return [
+      { source: "/rider", destination: "/join#apply-rider", permanent: false },
+      { source: "/vendor", destination: "/join#apply-vendor", permanent: false },
+    ]
+  },
   // The service worker must always be re-checked so updates reach installed phones quickly.
   async headers() {
     return [
