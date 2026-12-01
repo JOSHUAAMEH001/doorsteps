@@ -202,7 +202,8 @@ export function LandingPage() {
       onPointerLeave={() => setHint(false)}
       className="min-h-dvh overflow-x-clip bg-white font-sans text-[#171717] selection:bg-[#D71920] selection:text-white"
     >
-      {motionAllowed ? <MotionToggle paused={paused} onToggle={() => setPaused((p) => !p)} highlight={hint} /> : null}
+      {/* Hidden while an application form is open: it would show through the form's opening animation. */}
+      {motionAllowed && flow === null ? <MotionToggle paused={paused} onToggle={() => setPaused((p) => !p)} highlight={hint} /> : null}
       <a href="#main" className="sr-only focus:not-sr-only focus:fixed focus:left-4 focus:top-4 focus:z-[90] focus:rounded-xl focus:bg-white focus:px-4 focus:py-2 focus:font-bold">Skip to content</a>
       <Nav onWaitlist={toWaitlist} onVendor={() => open("vendor")} onRider={() => open("rider")} />
       <main id="main">
