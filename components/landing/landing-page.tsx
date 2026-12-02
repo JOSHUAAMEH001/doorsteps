@@ -259,6 +259,7 @@ function Nav({ onWaitlist, onVendor, onRider, appLinks = false }: { onWaitlist: 
   }, [open])
 
   return (
+    <>
     <header className={cn("sticky top-0 z-50 transition-[background,box-shadow] duration-300", scrolled ? "bg-white/85 shadow-[0_1px_0_#EDEDED] backdrop-blur-xl" : "bg-transparent")}>
       <nav aria-label="Main" className="mx-auto flex h-16 max-w-7xl items-center gap-6 px-4 sm:h-20 sm:px-6">
         <a href="#home" aria-label="DOORS home" className="shrink-0"><BrandLogo tone="red" priority className="h-7 sm:h-8" /></a>
@@ -274,6 +275,9 @@ function Nav({ onWaitlist, onVendor, onRider, appLinks = false }: { onWaitlist: 
         <button type="button" onClick={onWaitlist} className={cn("hidden min-h-11 items-center rounded-2xl bg-[#D71920] px-5 text-sm font-extrabold text-white shadow-[0_10px_20px_-12px_rgb(215_25_32/0.9)] transition-transform hover:-translate-y-0.5 sm:inline-flex lg:ml-2", !appLinks && "ml-auto")}>Join the waitlist</button>
         <button type="button" onClick={() => setOpen(true)} aria-label="Open menu" aria-expanded={open} className={cn("flex size-11 items-center justify-center rounded-2xl bg-[#171717] text-white sm:ml-0 lg:hidden", !appLinks && "ml-auto")}><Menu aria-hidden="true" className="size-5" /></button>
       </nav>
+    </header>
+      {/* Rendered beside the header, not inside it: once scrolled the header gets a backdrop blur,
+          which makes it the containing block for fixed children and shrank this menu to 64px. */}
       {open ? (
         <div role="dialog" aria-modal="true" aria-label="Menu" className="fixed inset-0 z-[70] flex flex-col bg-[#171717] text-white [animation:landing-fade_.2s_ease-out] lg:hidden">
           <div className="flex h-16 items-center justify-between px-4">
@@ -302,7 +306,7 @@ function Nav({ onWaitlist, onVendor, onRider, appLinks = false }: { onWaitlist: 
           </div>
         </div>
       ) : null}
-    </header>
+    </>
   )
 }
 
