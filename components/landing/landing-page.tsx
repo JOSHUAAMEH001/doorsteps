@@ -654,7 +654,7 @@ function VendorSection({ name, setName, onApply }: { name: string; setName: (v: 
           </ul>
           <div data-reveal className="mt-8 rounded-3xl bg-white p-2 sm:flex sm:items-center sm:gap-2">
             <label htmlFor="teaser-name" className="sr-only">Your business name</label>
-            <input id="teaser-name" value={name} onChange={(e) => setName(e.target.value)} maxLength={80} placeholder="Type your business name…" className="min-h-13 w-full flex-1 rounded-2xl bg-transparent px-4 text-base font-semibold text-[#171717] outline-none placeholder:text-[#A3A3A3] sm:text-[15px]" />
+            <input id="teaser-name" value={name} onChange={(e) => setName(e.target.value)} maxLength={80} placeholder="Type your business name…" className="min-h-13 w-full flex-1 rounded-2xl bg-transparent px-4 text-base/[21px] font-semibold text-[#171717] outline-none placeholder:text-[#A3A3A3] sm:text-[15px]" />
             <Cta onClick={onApply} className="w-full sm:w-auto">Register your business</Cta>
           </div>
           <p data-reveal className="mt-3 text-sm text-white/50">Free to apply. CAC registration isn&apos;t required for small vendors.</p>
