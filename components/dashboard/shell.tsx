@@ -8,6 +8,7 @@ import { useApp } from "@/lib/store"
 import { createClient } from "@/lib/supabase/client"
 import { forgetPushOnThisDevice } from "@/lib/push-client"
 import { PushToggle } from "@/components/app/push-toggle"
+import { InstallEntry } from "@/components/pwa/install-entry"
 import { cn } from "@/lib/utils"
 
 export type NavItem<T extends string> = { id: T; label: string; icon: LucideIcon; badge?: number; group?: string }
@@ -196,6 +197,7 @@ function SidebarContent<T extends string>({ roleLabel, nav, active, onSelect, sh
           <Store aria-hidden="true" className="size-[18px]" />
           Customer app
         </button>
+        <InstallEntry variant="dark" />
         <button type="button" onClick={() => void signOut()} disabled={busy} className="flex min-h-11 items-center gap-3 rounded-xl px-3 text-left text-sm font-semibold text-white/85 hover:bg-white/10 hover:text-white disabled:opacity-60">
           <LogOut aria-hidden="true" className="size-[18px]" />
           {busy ? "Signing out…" : "Log out"}

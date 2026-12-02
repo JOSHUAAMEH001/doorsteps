@@ -28,6 +28,7 @@ import { cn } from "@/lib/utils"
 import Image from "next/image"
 import { AdminPreviewBar, useSignOut } from "@/components/dashboard/shell"
 import { PushToggle } from "@/components/app/push-toggle"
+import { InstallEntry } from "@/components/pwa/install-entry"
 import { useRiderLocationSharing } from "@/components/screens/use-rider-location-sharing"
 import {
   ActionButton,
@@ -418,6 +419,7 @@ function ProfileTab({ workspace, deliveredCount }: { workspace: RiderWorkspace; 
       </Panel>
       <PushToggle why="when there's a new delivery request" />
       <div className="flex flex-col gap-2">
+        <InstallEntry variant="button" />
         <ActionButton variant="secondary" size="lg" onClick={() => navigate("support")} className="w-full justify-start"><Phone aria-hidden="true" className="size-5" />Contact support</ActionButton>
         <ActionButton variant="secondary" size="lg" onClick={() => navigate("home")} className="w-full justify-start"><Store aria-hidden="true" className="size-5" />Open customer app</ActionButton>
         <ActionButton variant="danger" size="lg" onClick={() => void signOut()} busy={busy} className="w-full justify-start"><LogOut aria-hidden="true" className="size-5" />Log out</ActionButton>
