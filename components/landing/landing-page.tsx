@@ -280,7 +280,7 @@ function Nav({ onWaitlist, onVendor, onRider, appLinks = false }: { onWaitlist: 
     <>
     <header className={cn("sticky top-0 z-50 transition-[background,box-shadow] duration-300", scrolled ? "bg-white/85 shadow-[0_1px_0_#EDEDED] backdrop-blur-xl" : "bg-transparent")}>
       <nav aria-label="Main" className="mx-auto flex h-16 max-w-7xl items-center gap-6 px-4 sm:h-20 sm:px-6">
-        <a href="#home" aria-label="DOORS home" className="shrink-0"><BrandLogo tone="red" priority className="h-7 sm:h-8" /></a>
+        <a href="#home" aria-label="DOORS home" className="flex min-h-11 shrink-0 items-center"><BrandLogo tone="red" priority className="h-7 sm:h-8" /></a>
         <ul className="ml-auto hidden items-center gap-1 lg:flex">
           {LINKS.map((l) => <li key={l.href}><a href={l.href} className="rounded-xl px-3.5 py-2 text-sm font-bold text-[#404040] transition-colors hover:bg-[#F3F3F3] hover:text-[#171717]">{l.label}</a></li>)}
         </ul>
@@ -729,7 +729,7 @@ function RiderSection({ onApply, paused }: { onApply: () => void; paused: boolea
             </label>
             <div className="mt-2 flex items-center justify-between gap-3">
               <p className="text-xs text-[#737373]">Drag the slider, or</p>
-              <button type="button" onClick={demoRun} className="rounded-xl bg-[#171717] px-4 py-2 text-xs font-extrabold text-white active:scale-95">Try a delivery run</button>
+              <button type="button" onClick={demoRun} className="relative rounded-xl bg-[#171717] px-4 py-2 text-xs font-extrabold text-white after:absolute after:inset-x-0 after:-inset-y-1 after:content-[''] active:scale-95">Try a delivery run</button>
             </div>
           </div>
         </div>
@@ -925,26 +925,26 @@ function Footer() {
         </div>
         <nav aria-label="Footer">
           <p className="text-xs font-bold uppercase tracking-[0.18em] text-white/40">Explore</p>
-          <ul className="mt-4 flex flex-col gap-2.5 text-sm font-semibold">
-            {LINKS.map((l) => <li key={l.href}><a href={l.href} className="text-white/80 hover:text-white">{l.label}</a></li>)}
+          <ul className="mt-1.5 flex flex-col text-sm font-semibold">
+            {LINKS.map((l) => <li key={l.href}><a href={l.href} className="inline-flex min-h-10 items-center text-white/80 hover:text-white">{l.label}</a></li>)}
           </ul>
         </nav>
         <div>
           <p className="text-xs font-bold uppercase tracking-[0.18em] text-white/40">Join DOORS</p>
-          <ul className="mt-4 flex flex-col gap-2.5 text-sm font-semibold">
-            <li><a href="#waitlist" className="text-white/80 hover:text-white">Customer waitlist</a></li>
-            <li><a href="#apply-vendor" className="text-white/80 hover:text-white">Vendor registration</a></li>
-            <li><a href="#apply-rider" className="text-white/80 hover:text-white">Rider application</a></li>
-            <li><Link href="/privacy" className="text-white/80 hover:text-white">Privacy notice</Link></li>
+          <ul className="mt-1.5 flex flex-col text-sm font-semibold">
+            <li><a href="#waitlist" className="inline-flex min-h-10 items-center text-white/80 hover:text-white">Customer waitlist</a></li>
+            <li><a href="#apply-vendor" className="inline-flex min-h-10 items-center text-white/80 hover:text-white">Vendor registration</a></li>
+            <li><a href="#apply-rider" className="inline-flex min-h-10 items-center text-white/80 hover:text-white">Rider application</a></li>
+            <li><Link href="/privacy" className="inline-flex min-h-10 items-center text-white/80 hover:text-white">Privacy notice</Link></li>
           </ul>
         </div>
         <div>
           <p className="text-xs font-bold uppercase tracking-[0.18em] text-white/40">Contact us</p>
-          <ul className="mt-4 flex flex-col gap-2.5 text-sm font-semibold">
+          <ul className="mt-1.5 flex flex-col text-sm font-semibold">
             {CONTACT_PHONES.map((ph) => (
-              <li key={ph.tel} className="flex flex-wrap items-center gap-x-3 gap-y-1">
-                <a href={`tel:${ph.tel}`} className="inline-flex items-center gap-2 text-white/80 hover:text-white"><Phone aria-hidden="true" className="size-4 text-[#F04A50]" />{ph.label}</a>
-                <a href={ph.whatsapp} target="_blank" rel="noopener noreferrer" aria-label={`WhatsApp ${ph.label}`} className="text-xs font-bold text-[#4ADE80] hover:text-[#86EFAC]">WhatsApp</a>
+              <li key={ph.tel} className="flex flex-wrap items-center gap-x-3">
+                <a href={`tel:${ph.tel}`} className="inline-flex min-h-10 items-center gap-2 text-white/80 hover:text-white"><Phone aria-hidden="true" className="size-4 text-[#F04A50]" />{ph.label}</a>
+                <a href={ph.whatsapp} target="_blank" rel="noopener noreferrer" aria-label={`WhatsApp ${ph.label}`} className="inline-flex min-h-10 items-center text-xs font-bold text-[#4ADE80] hover:text-[#86EFAC]">WhatsApp</a>
               </li>
             ))}
           </ul>
