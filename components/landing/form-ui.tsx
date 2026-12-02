@@ -6,7 +6,7 @@ import { checkFile } from "@/lib/recruit-upload"
 import { cn } from "@/lib/utils"
 
 export const inputClass =
-  "mt-1.5 block w-full rounded-2xl border border-[#E4E4E4] bg-white px-4 py-3 text-[15px] text-[#171717] outline-none transition-[border-color,box-shadow] placeholder:text-[#A3A3A3] focus:border-[#D71920] focus:ring-4 focus:ring-[#D71920]/12 aria-[invalid=true]:border-[#D71920] aria-[invalid=true]:bg-[#FFF7F7]"
+  "mt-1.5 block w-full rounded-2xl border border-[#E4E4E4] bg-white px-4 py-3 text-base text-[#171717] sm:text-[15px] outline-none transition-[border-color,box-shadow] placeholder:text-[#A3A3A3] focus:border-[#D71920] focus:ring-4 focus:ring-[#D71920]/12 aria-[invalid=true]:border-[#D71920] aria-[invalid=true]:bg-[#FFF7F7]"
 
 export function Field({ label, optional, hint, error, children, className }: { label: string; optional?: boolean; hint?: string; error?: string | null; children: ReactNode; className?: string }) {
   return (
