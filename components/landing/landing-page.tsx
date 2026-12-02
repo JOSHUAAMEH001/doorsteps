@@ -148,8 +148,8 @@ export function LandingPage({ appLinks = false }: { appLinks?: boolean } = {}) {
       history.replaceState(null, "", location.pathname + location.search)
       history.pushState({ doorsApply: linked }, "", `#apply-${linked}`)
     }, 0)
-    setFlow(linked)
     const sync = () => setFlow(flowFromHash())
+    sync()
     window.addEventListener("popstate", sync)
     window.addEventListener("hashchange", sync)
     return () => {
