@@ -14,7 +14,6 @@ export const metadata: Metadata = {
   title: 'Doorsteps Logistics — Campus Delivery at ESUT Agbani',
   description:
     'Order food, groceries, run errands and send waybills for fast doorstep delivery across ESUT Agbani. Local vendors, real-time tracking.',
-  generator: 'v0.app',
   applicationName: 'DOORS',
   appleWebApp: { capable: true, title: 'DOORS', statusBarStyle: 'default' },
 }

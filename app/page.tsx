@@ -6,6 +6,23 @@ import { AuthLinkForwarder } from "@/components/app/auth-link-forwarder"
 import { LandingPage } from "@/components/landing/landing-page"
 import JoinLayout from "@/app/join/layout"
 import { createClient } from "@/lib/supabase/server"
+import type { Metadata } from "next"
+
+// Logged-out visitors get the public landing page here, so "/" describes the business like /join.
+// No preview image yet: the owner will choose one.
+export const metadata: Metadata = {
+  title: "DOORS: Food & groceries delivered around ESUT and Agbani",
+  description:
+    "DOORS connects you to local food and grocery vendors around ESUT and Agbani. Join the customer waitlist, register your business or apply to ride. Launching 6 December 2026.",
+  alternates: { canonical: "/" },
+  openGraph: {
+    title: "Agbani, something better is on the way.",
+    description: "Food and groceries from local vendors around ESUT and Agbani, delivered. Join the DOORS waitlist, register your business or become a rider.",
+    url: "/",
+    siteName: "DOORS",
+    type: "website",
+  },
+}
 
 type Vendors = Awaited<ReturnType<typeof getVendors>>
 

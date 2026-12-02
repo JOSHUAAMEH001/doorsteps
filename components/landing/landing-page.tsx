@@ -118,27 +118,45 @@ export function LandingPage({ appLinks = false }: { appLinks?: boolean } = {}) {
     }
   }, [paused])
 
+  // A form gets its own history entry (#apply-…), so the phone's Back button closes the form
+  // and stays on the page instead of leaving it and losing what was typed.
   const open = useCallback((f: Exclude<Flow, null>) => {
     setFlow(f)
-    history.replaceState(null, "", `#apply-${f}`)
+    if (location.hash !== `#apply-${f}`) history.pushState({ doorsApply: f }, "", `#apply-${f}`)
   }, [])
   const close = useCallback(() => {
     setFlow(null)
-    if (location.hash.startsWith("#apply-")) history.replaceState(null, "", location.pathname)
+    if (!location.hash.startsWith("#apply-")) return
+    // Step back over the entry the form added; popstate then keeps it closed.
+    if ((history.state as { doorsApply?: string } | null)?.doorsApply) history.back()
+    else history.replaceState(null, "", location.pathname + location.search)
   }, [])
   const toWaitlist = useCallback(() => {
     document.getElementById("waitlist")?.scrollIntoView({ behavior: "smooth", block: "start" })
   }, [])
 
-  // Deep links: /join#apply-vendor, /join#apply-rider
+  // Deep links: /join#apply-vendor, /join#apply-rider (also /rider and /vendor, which redirect here),
+  // plus Back/Forward: the form follows the #apply-… part of the address.
   useEffect(() => {
-    const sync = () => {
-      if (location.hash === "#apply-vendor") setFlow("vendor")
-      else if (location.hash === "#apply-rider") setFlow("rider")
-    }
+    const flowFromHash = (): Flow => (location.hash === "#apply-vendor" ? "vendor" : location.hash === "#apply-rider" ? "rider" : null)
+    const linked = flowFromHash()
+    // Opened straight from a link: put the plain page underneath, so Back closes the form
+    // first and a second Back leaves the page (no trap). Deferred one tick so Next.js has set up
+    // its own history handling; entries made before that make Next reload the page on Back.
+    const setup = window.setTimeout(() => {
+      if (!linked || (history.state as { doorsApply?: string } | null)?.doorsApply || flowFromHash() !== linked) return
+      history.replaceState(null, "", location.pathname + location.search)
+      history.pushState({ doorsApply: linked }, "", `#apply-${linked}`)
+    }, 0)
+    const sync = () => setFlow(flowFromHash())
     sync()
+    window.addEventListener("popstate", sync)
     window.addEventListener("hashchange", sync)
-    return () => window.removeEventListener("hashchange", sync)
+    return () => {
+      window.clearTimeout(setup)
+      window.removeEventListener("popstate", sync)
+      window.removeEventListener("hashchange", sync)
+    }
   }, [])
 
   // Motion. Everything is skipped for people who prefer reduced motion.
@@ -259,9 +277,10 @@ function Nav({ onWaitlist, onVendor, onRider, appLinks = false }: { onWaitlist: 
   }, [open])
 
   return (
+    <>
     <header className={cn("sticky top-0 z-50 transition-[background,box-shadow] duration-300", scrolled ? "bg-white/85 shadow-[0_1px_0_#EDEDED] backdrop-blur-xl" : "bg-transparent")}>
       <nav aria-label="Main" className="mx-auto flex h-16 max-w-7xl items-center gap-6 px-4 sm:h-20 sm:px-6">
-        <a href="#home" aria-label="DOORS home" className="shrink-0"><BrandLogo tone="red" priority className="h-7 sm:h-8" /></a>
+        <a href="#home" aria-label="DOORS home" className="flex min-h-11 shrink-0 items-center"><BrandLogo tone="red" priority className="h-7 sm:h-8" /></a>
         <ul className="ml-auto hidden items-center gap-1 lg:flex">
           {LINKS.map((l) => <li key={l.href}><a href={l.href} className="rounded-xl px-3.5 py-2 text-sm font-bold text-[#404040] transition-colors hover:bg-[#F3F3F3] hover:text-[#171717]">{l.label}</a></li>)}
         </ul>
@@ -274,6 +293,9 @@ function Nav({ onWaitlist, onVendor, onRider, appLinks = false }: { onWaitlist: 
         <button type="button" onClick={onWaitlist} className={cn("hidden min-h-11 items-center rounded-2xl bg-[#D71920] px-5 text-sm font-extrabold text-white shadow-[0_10px_20px_-12px_rgb(215_25_32/0.9)] transition-transform hover:-translate-y-0.5 sm:inline-flex lg:ml-2", !appLinks && "ml-auto")}>Join the waitlist</button>
         <button type="button" onClick={() => setOpen(true)} aria-label="Open menu" aria-expanded={open} className={cn("flex size-11 items-center justify-center rounded-2xl bg-[#171717] text-white sm:ml-0 lg:hidden", !appLinks && "ml-auto")}><Menu aria-hidden="true" className="size-5" /></button>
       </nav>
+    </header>
+      {/* Rendered beside the header, not inside it: once scrolled the header gets a backdrop blur,
+          which makes it the containing block for fixed children and shrank this menu to 64px. */}
       {open ? (
         <div role="dialog" aria-modal="true" aria-label="Menu" className="fixed inset-0 z-[70] flex flex-col bg-[#171717] text-white [animation:landing-fade_.2s_ease-out] lg:hidden">
           <div className="flex h-16 items-center justify-between px-4">
@@ -302,7 +324,7 @@ function Nav({ onWaitlist, onVendor, onRider, appLinks = false }: { onWaitlist: 
           </div>
         </div>
       ) : null}
-    </header>
+    </>
   )
 }
 
@@ -632,7 +654,7 @@ function VendorSection({ name, setName, onApply }: { name: string; setName: (v: 
           </ul>
           <div data-reveal className="mt-8 rounded-3xl bg-white p-2 sm:flex sm:items-center sm:gap-2">
             <label htmlFor="teaser-name" className="sr-only">Your business name</label>
-            <input id="teaser-name" value={name} onChange={(e) => setName(e.target.value)} maxLength={80} placeholder="Type your business name…" className="min-h-13 w-full flex-1 rounded-2xl bg-transparent px-4 text-[15px] font-semibold text-[#171717] outline-none placeholder:text-[#A3A3A3]" />
+            <input id="teaser-name" value={name} onChange={(e) => setName(e.target.value)} maxLength={80} placeholder="Type your business name…" className="min-h-13 w-full flex-1 rounded-2xl bg-transparent px-4 text-base/[21px] font-semibold text-[#171717] outline-none placeholder:text-[#A3A3A3] sm:text-[15px]" />
             <Cta onClick={onApply} className="w-full sm:w-auto">Register your business</Cta>
           </div>
           <p data-reveal className="mt-3 text-sm text-white/50">Free to apply. CAC registration isn&apos;t required for small vendors.</p>
@@ -707,7 +729,7 @@ function RiderSection({ onApply, paused }: { onApply: () => void; paused: boolea
             </label>
             <div className="mt-2 flex items-center justify-between gap-3">
               <p className="text-xs text-[#737373]">Drag the slider, or</p>
-              <button type="button" onClick={demoRun} className="rounded-xl bg-[#171717] px-4 py-2 text-xs font-extrabold text-white active:scale-95">Try a delivery run</button>
+              <button type="button" onClick={demoRun} className="relative rounded-xl bg-[#171717] px-4 py-2 text-xs font-extrabold text-white after:absolute after:inset-x-0 after:-inset-y-1 after:content-[''] active:scale-95">Try a delivery run</button>
             </div>
           </div>
         </div>
@@ -903,26 +925,26 @@ function Footer() {
         </div>
         <nav aria-label="Footer">
           <p className="text-xs font-bold uppercase tracking-[0.18em] text-white/40">Explore</p>
-          <ul className="mt-4 flex flex-col gap-2.5 text-sm font-semibold">
-            {LINKS.map((l) => <li key={l.href}><a href={l.href} className="text-white/80 hover:text-white">{l.label}</a></li>)}
+          <ul className="mt-1.5 flex flex-col text-sm font-semibold">
+            {LINKS.map((l) => <li key={l.href}><a href={l.href} className="inline-flex min-h-10 items-center text-white/80 hover:text-white">{l.label}</a></li>)}
           </ul>
         </nav>
         <div>
           <p className="text-xs font-bold uppercase tracking-[0.18em] text-white/40">Join DOORS</p>
-          <ul className="mt-4 flex flex-col gap-2.5 text-sm font-semibold">
-            <li><a href="#waitlist" className="text-white/80 hover:text-white">Customer waitlist</a></li>
-            <li><a href="#apply-vendor" className="text-white/80 hover:text-white">Vendor registration</a></li>
-            <li><a href="#apply-rider" className="text-white/80 hover:text-white">Rider application</a></li>
-            <li><Link href="/privacy" className="text-white/80 hover:text-white">Privacy notice</Link></li>
+          <ul className="mt-1.5 flex flex-col text-sm font-semibold">
+            <li><a href="#waitlist" className="inline-flex min-h-10 items-center text-white/80 hover:text-white">Customer waitlist</a></li>
+            <li><a href="#apply-vendor" className="inline-flex min-h-10 items-center text-white/80 hover:text-white">Vendor registration</a></li>
+            <li><a href="#apply-rider" className="inline-flex min-h-10 items-center text-white/80 hover:text-white">Rider application</a></li>
+            <li><Link href="/privacy" className="inline-flex min-h-10 items-center text-white/80 hover:text-white">Privacy notice</Link></li>
           </ul>
         </div>
         <div>
           <p className="text-xs font-bold uppercase tracking-[0.18em] text-white/40">Contact us</p>
-          <ul className="mt-4 flex flex-col gap-2.5 text-sm font-semibold">
+          <ul className="mt-1.5 flex flex-col text-sm font-semibold">
             {CONTACT_PHONES.map((ph) => (
-              <li key={ph.tel} className="flex flex-wrap items-center gap-x-3 gap-y-1">
-                <a href={`tel:${ph.tel}`} className="inline-flex items-center gap-2 text-white/80 hover:text-white"><Phone aria-hidden="true" className="size-4 text-[#F04A50]" />{ph.label}</a>
-                <a href={ph.whatsapp} target="_blank" rel="noopener noreferrer" aria-label={`WhatsApp ${ph.label}`} className="text-xs font-bold text-[#4ADE80] hover:text-[#86EFAC]">WhatsApp</a>
+              <li key={ph.tel} className="flex flex-wrap items-center gap-x-3">
+                <a href={`tel:${ph.tel}`} className="inline-flex min-h-10 items-center gap-2 text-white/80 hover:text-white"><Phone aria-hidden="true" className="size-4 text-[#F04A50]" />{ph.label}</a>
+                <a href={ph.whatsapp} target="_blank" rel="noopener noreferrer" aria-label={`WhatsApp ${ph.label}`} className="inline-flex min-h-10 items-center text-xs font-bold text-[#4ADE80] hover:text-[#86EFAC]">WhatsApp</a>
               </li>
             ))}
           </ul>
