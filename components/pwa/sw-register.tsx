@@ -1,6 +1,8 @@
 "use client"
 
 import { useEffect } from "react"
+// Loaded here (root layout, every page) so the browser's one-time install event is never missed.
+import "@/lib/pwa-install"
 
 /** Registers the DOORS service worker (production only, so local development isn't affected). */
 export function ServiceWorkerRegister() {

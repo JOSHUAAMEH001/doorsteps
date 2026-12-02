@@ -40,10 +40,13 @@ import { CartConflictDialog } from "@/components/app/cart-conflict-dialog"
 import { OrderingClosedDialog } from "@/components/app/ordering-closed-dialog"
 import { useForwardAuthLinks } from "@/components/app/auth-link-forwarder"
 import { InstallPrompt } from "@/components/pwa/install-prompt"
+import { InstallEntry } from "@/components/pwa/install-entry"
 import { useNotificationLinks, useUnreadNotifications } from "@/lib/use-notifications"
 
 /** Never interrupt sign-in, checkout or an active order with the install prompt. */
 const NO_INSTALL_PROMPT = new Set<Screen>(["splash", "onboarding", "auth", "cart", "delivery", "payment", "success", "tracking"])
+/** Where a signed-in user may see the install pop-up: home and their role panel only. */
+const INSTALL_PROMPT_AFTER_SIGN_IN = new Set<Screen>(["home", "vendorDashboard", "riderDashboard", "adminDashboard"])
 
 /** Role dashboards render their own full-screen layout (sidebar, header, mobile nav). */
 const WORKSPACE_SCREENS = new Set<Screen>(["vendorDashboard", "riderDashboard", "adminDashboard"])
@@ -88,7 +91,7 @@ function getNavigationItems(role: ReturnType<typeof useApp>["role"]): Navigation
 export function AppShell() {
   useForwardAuthLinks()
   useNotificationLinks()
-  const { screen, role } = useApp()
+  const { screen, role, isSignedIn } = useApp()
   const showNav = TAB_SCREENS.has(screen)
   const isWorkspace = WORKSPACE_SCREENS.has(screen)
   const showDesktopNav = !isWorkspace && (DESKTOP_NAV_SCREENS.has(screen) || !["splash", "onboarding", "auth"].includes(screen))
@@ -142,15 +145,28 @@ export function AppShell() {
     }
   })()
 
+  // One install pop-up at a fixed place in the tree (outside the screen-keyed wrapper), so it
+  // isn't remounted, and its timer isn't restarted, on every screen change.
+  // Signed in: shown 3 s after reaching home or a role panel. Others: after real engagement.
+  const installPrompt = isSignedIn
+    ? <InstallPrompt trigger="signed-in" blocked={!INSTALL_PROMPT_AFTER_SIGN_IN.has(screen)} />
+    : <InstallPrompt trigger="engagement" blocked={NO_INSTALL_PROMPT.has(screen)} />
+
   if (isWorkspace) {
-    return <div key={screen} className="flex min-h-0 flex-1">{content}<InstallPrompt /></div>
+    return (
+      <>
+        {installPrompt}
+        <div key={screen} className="flex min-h-0 flex-1">{content}</div>
+      </>
+    )
   }
 
   return (
+    <>
+    {installPrompt}
     <div className="flex min-h-0 flex-1">
       <OrderingClosedDialog />
       <CartConflictDialog />
-      <InstallPrompt blocked={NO_INSTALL_PROMPT.has(screen)} />
       {showDesktopNav ? <DesktopSidebar /> : null}
       <div className={cn("flex min-h-0 min-w-0 flex-1 flex-col", showDesktopNav && "lg:ml-[240px]")}>
         {showDesktopNav ? <MobileHeader /> : null}
@@ -170,6 +186,7 @@ export function AppShell() {
         {showNav ? <BottomNav /> : null}
       </div>
     </div>
+    </>
   )
 }
 
@@ -207,15 +224,18 @@ function NavigationItems({ onNavigate }: { onNavigate: () => void }) {
           )
         })}
       </nav>
-      <button
-        type="button"
-        onClick={() => { onNavigate(); void signOut() }}
-        disabled={signingOut}
-        className="mt-auto flex min-h-11 items-center gap-3 rounded-xl px-3 text-left text-sm font-semibold text-muted-foreground transition-colors hover:bg-secondary hover:text-foreground disabled:opacity-60"
-      >
-        <LogOut aria-hidden="true" className="size-5" />
-        {signingOut ? "Signing out…" : "Logout"}
-      </button>
+      <div className="mt-auto flex flex-col gap-1.5">
+        <InstallEntry variant="menu" />
+        <button
+          type="button"
+          onClick={() => { onNavigate(); void signOut() }}
+          disabled={signingOut}
+          className="flex min-h-11 items-center gap-3 rounded-xl px-3 text-left text-sm font-semibold text-muted-foreground transition-colors hover:bg-secondary hover:text-foreground disabled:opacity-60"
+        >
+          <LogOut aria-hidden="true" className="size-5" />
+          {signingOut ? "Signing out…" : "Logout"}
+        </button>
+      </div>
     </>
   )
 }

@@ -9,6 +9,7 @@ import type { Screen } from "@/lib/store"
 import { ScreenHeader } from "@/components/app/ui"
 import { useSignOut } from "@/components/dashboard/shell"
 import { getCurrentProfile, type CurrentProfile } from "@/app/actions/roles"
+import { InstallEntry } from "@/components/pwa/install-entry"
 import { updateMyProfile } from "@/app/actions/profile"
 import { removeAvatar, uploadAvatar } from "@/lib/avatar-upload"
 
@@ -131,6 +132,10 @@ export function ProfileScreen() {
             )
           })}
         </div>
+      </div>
+
+      <div className="px-5 pt-4">
+        <InstallEntry variant="row" />
       </div>
 
       {isSignedIn ? (
