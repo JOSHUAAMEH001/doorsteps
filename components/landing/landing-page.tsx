@@ -118,27 +118,45 @@ export function LandingPage({ appLinks = false }: { appLinks?: boolean } = {}) {
     }
   }, [paused])
 
+  // A form gets its own history entry (#apply-…), so the phone's Back button closes the form
+  // and stays on the page instead of leaving it and losing what was typed.
   const open = useCallback((f: Exclude<Flow, null>) => {
     setFlow(f)
-    history.replaceState(null, "", `#apply-${f}`)
+    if (location.hash !== `#apply-${f}`) history.pushState({ doorsApply: f }, "", `#apply-${f}`)
   }, [])
   const close = useCallback(() => {
     setFlow(null)
-    if (location.hash.startsWith("#apply-")) history.replaceState(null, "", location.pathname)
+    if (!location.hash.startsWith("#apply-")) return
+    // Step back over the entry the form added; popstate then keeps it closed.
+    if ((history.state as { doorsApply?: string } | null)?.doorsApply) history.back()
+    else history.replaceState(null, "", location.pathname + location.search)
   }, [])
   const toWaitlist = useCallback(() => {
     document.getElementById("waitlist")?.scrollIntoView({ behavior: "smooth", block: "start" })
   }, [])
 
-  // Deep links: /join#apply-vendor, /join#apply-rider
+  // Deep links: /join#apply-vendor, /join#apply-rider (also /rider and /vendor, which redirect here),
+  // plus Back/Forward: the form follows the #apply-… part of the address.
   useEffect(() => {
-    const sync = () => {
-      if (location.hash === "#apply-vendor") setFlow("vendor")
-      else if (location.hash === "#apply-rider") setFlow("rider")
-    }
-    sync()
+    const flowFromHash = (): Flow => (location.hash === "#apply-vendor" ? "vendor" : location.hash === "#apply-rider" ? "rider" : null)
+    const linked = flowFromHash()
+    // Opened straight from a link: put the plain page underneath, so Back closes the form
+    // first and a second Back leaves the page (no trap). Deferred one tick so Next.js has set up
+    // its own history handling; entries made before that make Next reload the page on Back.
+    const setup = window.setTimeout(() => {
+      if (!linked || (history.state as { doorsApply?: string } | null)?.doorsApply || flowFromHash() !== linked) return
+      history.replaceState(null, "", location.pathname + location.search)
+      history.pushState({ doorsApply: linked }, "", `#apply-${linked}`)
+    }, 0)
+    setFlow(linked)
+    const sync = () => setFlow(flowFromHash())
+    window.addEventListener("popstate", sync)
     window.addEventListener("hashchange", sync)
-    return () => window.removeEventListener("hashchange", sync)
+    return () => {
+      window.clearTimeout(setup)
+      window.removeEventListener("popstate", sync)
+      window.removeEventListener("hashchange", sync)
+    }
   }, [])
 
   // Motion. Everything is skipped for people who prefer reduced motion.
