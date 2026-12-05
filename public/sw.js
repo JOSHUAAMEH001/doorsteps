@@ -67,15 +67,23 @@ self.addEventListener("push", (event) => {
     data = { body: event.data ? event.data.text() : "" }
   }
   const title = typeof data.title === "string" && data.title ? data.title : "DOORS"
-  event.waitUntil(
-    self.registration.showNotification(title, {
-      body: typeof data.body === "string" ? data.body : "",
-      icon: "/pwa/icon-192.png",
-      tag: typeof data.tag === "string" ? data.tag : undefined,
-      renotify: Boolean(data.tag),
-      data: { link: typeof data.link === "string" && data.link.startsWith("/") ? data.link : "/" },
-    }),
-  )
+  const options = {
+    body: typeof data.body === "string" ? data.body : "",
+    icon: "/pwa/icon-192.png",
+    tag: typeof data.tag === "string" ? data.tag : undefined,
+    renotify: Boolean(data.tag),
+    data: { link: typeof data.link === "string" && data.link.startsWith("/") ? data.link : "/" },
+  }
+  // Urgent work alerts for vendors and riders: long vibration, stay on screen until handled,
+  // one notification per order (the tag is the order id). Other notifications are unchanged.
+  if (title.startsWith("New order") || title.startsWith("New delivery request")) {
+    const orderTag = typeof data.tag === "string" && data.tag ? data.tag : typeof data.id === "string" ? data.id : "doors-order"
+    options.tag = `doors-alert-${orderTag}`
+    options.renotify = true
+    options.requireInteraction = true
+    options.vibrate = [500, 200, 500, 200, 500, 200, 500]
+  }
+  event.waitUntil(self.registration.showNotification(title, options))
 })
 
 self.addEventListener("notificationclick", (event) => {

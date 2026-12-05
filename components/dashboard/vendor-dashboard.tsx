@@ -38,6 +38,7 @@ import {
   type VendorWorkspace,
 } from "@/app/actions/dashboard"
 import { useApp } from "@/lib/store"
+import { OrderAlarmBanner, OrderAlertsControl, useOrderAlarm } from "@/components/dashboard/order-alerts"
 import { CatalogImage } from "@/components/app/catalog-image"
 import { MAX_VIDEO_MB, MAX_VIDEO_SECONDS, uploadMenuMedia, type MediaKind } from "@/lib/menu-media"
 import { AdminPreviewBar, DashboardShell, type NavItem, type ShellNotice } from "@/components/dashboard/shell"
@@ -103,6 +104,10 @@ export function VendorDashboard({ preview = false }: { preview?: boolean }) {
     cancelled: orders.filter((o) => o.status === "cancelled"),
   }), [orders])
 
+  // Loud in-app alarm for new orders (reuses this 15 s polling; nothing rings in admin preview).
+  const alarm = useOrderAlarm({ ids: groups.new.map((o) => o.id), ready: Boolean(data && !data.error && !error), active: !preview })
+  const ringingOrder = orders.find((o) => o.id === alarm.ringing[alarm.ringing.length - 1])
+
   // New-order alert: toast + tab title when a pending order appears that we haven't seen.
   const seen = useRef<Set<string> | null>(null)
   useEffect(() => {
@@ -129,6 +134,7 @@ export function VendorDashboard({ preview = false }: { preview?: boolean }) {
 
   async function respond(order: VendorOrder, decision: "accept" | "reject") {
     if (preview) return
+    alarm.handled(order.id)
     if (decision === "reject" && !window.confirm(`Reject order ${order.order_code}? The customer will see it as cancelled.`)) return
     const result = await vendorRespondToOrder(order.id, decision)
     if (result.error) toasts.push(result.error, "error")
@@ -146,7 +152,7 @@ export function VendorDashboard({ preview = false }: { preview?: boolean }) {
     { id: "reviews", label: "Reviews", icon: Star, group: "Business" },
     { id: "support", label: "Support", icon: Headphones, group: "Business" },
   ]
-  const notices: ShellNotice[] = groups.new.map((o) => ({ id: o.id, title: `New order ${o.order_code}`, body: `${o.order_items.length} item${o.order_items.length === 1 ? "" : "s"} · ${naira(vendorAmount(o))}`, time: timeAgo(o.created_at, now), onOpen: () => { setBoard("new"); setSection("orders") } }))
+  const notices: ShellNotice[] = groups.new.map((o) => ({ id: o.id, title: `New order ${o.order_code}`, body: `${o.order_items.length} item${o.order_items.length === 1 ? "" : "s"} · ${naira(vendorAmount(o))}`, time: timeAgo(o.created_at, now), onOpen: () => { alarm.handled(o.id); setBoard("new"); setSection("orders") } }))
 
   const titles: Record<Section, string> = { orders: storeName, overview: "Overview", menu: "Products & menu", store: "Store profile & hours", earnings: "Sales & earnings", reviews: "Reviews", support: "Support" }
   const subtitle = section === "orders" ? (groups.new.length ? `${groups.new.length} new order${groups.new.length > 1 ? "s" : ""} waiting for you` : "No new orders right now. We'll alert you when one arrives.") : storeName
@@ -167,6 +173,7 @@ export function VendorDashboard({ preview = false }: { preview?: boolean }) {
       {loadError ? <div className="mb-5"><ErrorBanner message={loadError} onRetry={() => void mutate()} /></div> : null}
       {preview && !previewId ? null : isLoading && !data ? <DashboardSkeleton /> : (
         <>
+          {section === "orders" && !preview ? <div className="mb-5"><OrderAlertsControl alarm={alarm} what="a new order" /></div> : null}
           {section === "orders" ? <OrdersBoard groups={groups} board={board} setBoard={setBoard} onRespond={respond} now={now} readOnly={preview} /> : null}
           {section === "overview" ? <Overview orders={orders} groups={groups} go={(b) => { setBoard(b); setSection("orders") }} /> : null}
           {section === "menu" ? <MenuSection workspace={workspace} readOnly={preview} onChanged={() => mutate()} notify={(m, tone) => toasts.push(m, tone)} /> : null}
@@ -176,6 +183,7 @@ export function VendorDashboard({ preview = false }: { preview?: boolean }) {
           {section === "support" ? <SupportSection /> : null}
         </>
       )}
+      <OrderAlarmBanner alarm={alarm} label={ringingOrder ? `New order ${ringingOrder.order_code} · ${naira(vendorAmount(ringingOrder))}` : "New order"} />
       <Toasts toasts={toasts.toasts} onDismiss={toasts.dismiss} />
     </DashboardShell>
   )
