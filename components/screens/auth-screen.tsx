@@ -8,6 +8,7 @@ import { PrimaryButton } from "@/components/app/ui"
 import { landingScreen, useApp } from "@/lib/store"
 import { createClient } from "@/lib/supabase/client"
 import { getCurrentProfile } from "@/app/actions/roles"
+import { InstallEntry } from "@/components/pwa/install-entry"
 
 /**
  * New passwords need at least 8 characters (owner decision; matches Supabase → Auth → Email →
@@ -235,6 +236,7 @@ export function AuthScreen() {
             </button>
           </div>
         </form>
+        <InstallEntry variant="button" className="mt-4 justify-center" />
       </div>
     </main>
   )
