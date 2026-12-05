@@ -38,6 +38,9 @@ import {
 import { createClient } from "@/lib/supabase/client"
 import { ACTIVE_DELIVERY, ADMIN_TRANSITIONS, IN_PROGRESS, STATUS_META, type OrderStatus } from "@/lib/order-status"
 import { useApp } from "@/lib/store"
+import { NOTIFICATIONS_KEY } from "@/lib/use-notifications"
+import { getMyNotifications } from "@/app/actions/notifications"
+import { OrderAlarmBanner, OrderAlertsControl, useOrderAlarm } from "@/components/dashboard/order-alerts"
 import { DashboardShell, type NavItem, type ShellNotice } from "@/components/dashboard/shell"
 import { RecruitmentSection } from "@/components/dashboard/recruitment-section"
 import { StoreEditor } from "@/components/dashboard/store-editor"
@@ -91,6 +94,15 @@ export function AdminDashboard() {
   const loadError = data?.error ?? (error ? "Could not load dashboard data." : null)
 
   const derived = useMemo(() => derive(workspace, now), [workspace, now])
+
+  // Loud in-app alarm for every new admin notification (new orders, orders waiting for a
+  // transfer, vendor accepted, cancellations…). It reads the same notification list as the
+  // notification centre (same SWR key and server action, RLS: own notifications only).
+  // Notifications already there when the panel opens never ring; marking them read stops it.
+  const { data: notes, error: notesError } = useSWR(NOTIFICATIONS_KEY, () => getMyNotifications(), { refreshInterval: 20_000, revalidateOnFocus: true })
+  const unreadNotes = (notes?.items ?? []).filter((n) => !n.read_at)
+  const alarm = useOrderAlarm({ ids: unreadNotes.map((n) => n.id), ready: Boolean(notes && !notes.error && !notesError), active: true })
+  const ringingNote = unreadNotes.find((n) => n.id === alarm.ringing[alarm.ringing.length - 1])
 
   async function changeStatus(order: AdminOrder, next: OrderStatus) {
     if (next === "cancelled" && !window.confirm(`Cancel order ${order.order_code}? The customer and vendor will see it as cancelled.`)) return false
@@ -165,6 +177,7 @@ export function AdminDashboard() {
       {loadError ? <div className="mb-5"><ErrorBanner message={loadError} onRetry={() => void mutate()} /></div> : null}
       {isLoading && !data ? <DashboardSkeleton /> : (
         <>
+          {section === "overview" || section === "orders" ? <div className="mb-5"><OrderAlertsControl alarm={alarm} what="a new order or admin alert" /></div> : null}
           {section === "overview" ? <Overview d={derived} now={now} go={setSection} openOrders={(filter) => { setOrderFilter(filter); setSection("orders") }} /> : null}
           {section === "orders" ? <OrdersSection d={derived} filter={orderFilter} setFilter={setOrderFilter} onStatus={changeStatus} onAssign={assign} now={now} /> : null}
           {section === "deliveries" ? <DeliveriesSection d={derived} now={now} onAssign={assign} /> : null}
@@ -180,6 +193,7 @@ export function AdminDashboard() {
           {section === "settings" ? <SettingsSection /> : null}
         </>
       )}
+      <OrderAlarmBanner alarm={alarm} label={ringingNote ? `${ringingNote.title}${ringingNote.body ? ` · ${ringingNote.body}` : ""}` : "New admin alert"} />
       <Toasts toasts={toasts.toasts} onDismiss={toasts.dismiss} />
     </DashboardShell>
   )
