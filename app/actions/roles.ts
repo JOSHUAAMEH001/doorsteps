@@ -1,6 +1,7 @@
 'use server'
 
 import { createClient } from '@/lib/supabase/server'
+import { riderProfileBlocked } from '@/lib/rider-verification-server'
 import { adminAssignRider, adminUpdateOrderStatus, vendorRespondToOrder } from '@/app/actions/dashboard'
 import { RIDER_PREVIOUS } from '@/lib/order-status'
 
@@ -94,6 +95,8 @@ export async function acceptRiderOrder(id: string): Promise<SafeResult<null>> {
     const supabase = await client()
     const { user, error: userError } = await getRiderActionUser(supabase)
     if (userError || !user) return { data: null, error: userError }
+    // Riders need a profile photo and a passport photograph on file first (orders_guard enforces it too).
+    if (await riderProfileBlocked(supabase, user.id)) return { data: null, error: 'Add your profile photo and passport photograph before accepting deliveries.' }
     const { data, error } = await supabase.from('orders').update({ rider_id: user.id, status: 'assigned' }).eq('id', id).eq('status', 'confirmed').is('rider_id', null).select('id').maybeSingle()
     if (error) return { data: null, error: error.message }
     return data ? { data: null, error: null } : { data: null, error: 'Order already taken' }

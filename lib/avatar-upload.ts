@@ -8,7 +8,7 @@ const SIZE = 512
 const MAX_INPUT_MB = 15
 
 /** Crops a photo to a centred square and shrinks it to 512×512 JPEG. Null if the browser can't read it. */
-async function squarePhoto(file: File): Promise<Blob | null> {
+export async function squarePhoto(file: File): Promise<Blob | null> {
   try {
     const bitmap = await createImageBitmap(file)
     const side = Math.min(bitmap.width, bitmap.height)
