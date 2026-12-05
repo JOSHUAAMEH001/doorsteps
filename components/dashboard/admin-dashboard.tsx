@@ -40,7 +40,7 @@ import { ACTIVE_DELIVERY, ADMIN_TRANSITIONS, IN_PROGRESS, STATUS_META, type Orde
 import { useApp } from "@/lib/store"
 import { NOTIFICATIONS_KEY } from "@/lib/use-notifications"
 import { getMyNotifications } from "@/app/actions/notifications"
-import { OrderAlarmBanner, OrderAlertsControl, useOrderAlarm } from "@/components/dashboard/order-alerts"
+import { OrderAlarmBanner, useOrderAlarm } from "@/components/dashboard/order-alerts"
 import { adminPassportPhotoUrl, adminRiderVerifications } from "@/app/actions/rider-verification"
 import { DashboardShell, type NavItem, type ShellNotice } from "@/components/dashboard/shell"
 import { RecruitmentSection } from "@/components/dashboard/recruitment-section"
@@ -178,7 +178,6 @@ export function AdminDashboard() {
       {loadError ? <div className="mb-5"><ErrorBanner message={loadError} onRetry={() => void mutate()} /></div> : null}
       {isLoading && !data ? <DashboardSkeleton /> : (
         <>
-          {section === "overview" || section === "orders" ? <div className="mb-5"><OrderAlertsControl alarm={alarm} what="a new order or admin alert" /></div> : null}
           {section === "overview" ? <Overview d={derived} now={now} go={setSection} openOrders={(filter) => { setOrderFilter(filter); setSection("orders") }} /> : null}
           {section === "orders" ? <OrdersSection d={derived} filter={orderFilter} setFilter={setOrderFilter} onStatus={changeStatus} onAssign={assign} now={now} /> : null}
           {section === "deliveries" ? <DeliveriesSection d={derived} now={now} onAssign={assign} /> : null}

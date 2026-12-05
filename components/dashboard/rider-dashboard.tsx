@@ -31,7 +31,7 @@ import { PushToggle } from "@/components/app/push-toggle"
 import { InstallEntry } from "@/components/pwa/install-entry"
 import { RiderProfileGate } from "@/components/dashboard/rider-profile-gate"
 import { getMyRiderVerification } from "@/app/actions/rider-verification"
-import { OrderAlarmBanner, OrderAlertsControl, useOrderAlarm } from "@/components/dashboard/order-alerts"
+import { OrderAlarmBanner, useOrderAlarm } from "@/components/dashboard/order-alerts"
 import { useRiderLocationSharing } from "@/components/screens/use-rider-location-sharing"
 import {
   ActionButton,
@@ -186,7 +186,6 @@ export function RiderDashboard({ preview = false }: { preview?: boolean }) {
                 <>
                   {needsProfile && verify ? <RiderProfileGate status={verify} onSaved={() => refreshVerification()} /> : null}
                   {preview ? null : <PushToggle hideWhenOn why="when there's a new delivery request" />}
-                  {preview ? null : <OrderAlertsControl alarm={alarm} what="a new delivery request" />}
                   <div className="grid grid-cols-2 gap-3">
                     <MiniStat icon={Wallet} label="Earned today" value={naira(today?.earnings ?? 0)} />
                     <MiniStat icon={CheckCircle2} label="Done today" value={String(today?.deliveries ?? 0)} />
