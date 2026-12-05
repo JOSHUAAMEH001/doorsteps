@@ -20,15 +20,17 @@ export type InstallState = {
   /** The browser's own install prompt is available right now. */
   canPrompt: boolean
   platform: InstallPlatform
-  /** Android phone (affects the wording of manual steps / "Open in Chrome"). */
+  /** Android phone. */
   android: boolean
+  /** iPhone/iPad Safari: no install API, only Share → Add to Home Screen. */
+  iosSafari: boolean
 }
 
 let deferred: InstallEvent | null = null
 let installed = false
 const listeners = new Set<() => void>()
-let snapshot: InstallState = { installed: false, canPrompt: false, platform: "other", android: false }
-const serverSnapshot: InstallState = { installed: false, canPrompt: false, platform: "other", android: false }
+let snapshot: InstallState = { installed: false, canPrompt: false, platform: "other", android: false, iosSafari: false }
+const serverSnapshot: InstallState = { installed: false, canPrompt: false, platform: "other", android: false, iosSafari: false }
 
 function detectInstalled() {
   if (typeof window === "undefined") return false
@@ -40,13 +42,17 @@ function detectInApp(ua: string) {
   return /FBAN|FBAV|FB_IAB|FBIOS|Instagram|WhatsApp|Line\/|Snapchat|Twitter|MicroMessenger|; wv\)/i.test(ua)
 }
 
-function detectPlatform(): Pick<InstallState, "platform" | "android"> {
-  if (typeof navigator === "undefined") return { platform: "other", android: false }
+function detectPlatform(): Pick<InstallState, "platform" | "android" | "iosSafari"> {
+  if (typeof navigator === "undefined") return { platform: "other", android: false, iosSafari: false }
   const ua = navigator.userAgent
   const android = /Android/i.test(ua)
-  if (detectInApp(ua)) return { platform: "in-app", android }
-  if (/iPhone|iPad|iPod/i.test(ua) || (/Macintosh/.test(ua) && navigator.maxTouchPoints > 1)) return { platform: "ios", android: false }
-  return { platform: android ? "android" : "other", android }
+  if (detectInApp(ua)) return { platform: "in-app", android, iosSafari: false }
+  if (/iPhone|iPad|iPod/i.test(ua) || (/Macintosh/.test(ua) && navigator.maxTouchPoints > 1)) {
+    // Chrome, Firefox, Edge, Opera and the Google app on iOS carry their own token; Safari doesn't.
+    const otherBrowser = /CriOS|FxiOS|EdgiOS|OPiOS|OPT\/|GSA\/|DuckDuckGo|YaBrowser/i.test(ua)
+    return { platform: "ios", android: false, iosSafari: !otherBrowser }
+  }
+  return { platform: android ? "android" : "other", android, iosSafari: false }
 }
 
 function update() {
