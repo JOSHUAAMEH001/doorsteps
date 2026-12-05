@@ -41,6 +41,7 @@ import { useApp } from "@/lib/store"
 import { NOTIFICATIONS_KEY } from "@/lib/use-notifications"
 import { getMyNotifications } from "@/app/actions/notifications"
 import { OrderAlarmBanner, OrderAlertsControl, useOrderAlarm } from "@/components/dashboard/order-alerts"
+import { adminPassportPhotoUrl, adminRiderVerifications } from "@/app/actions/rider-verification"
 import { DashboardShell, type NavItem, type ShellNotice } from "@/components/dashboard/shell"
 import { RecruitmentSection } from "@/components/dashboard/recruitment-section"
 import { StoreEditor } from "@/components/dashboard/store-editor"
@@ -538,6 +539,16 @@ function DeliveriesSection({ d, now, onAssign }: { d: Derived; now: number; onAs
 function RidersSection({ d, now }: { d: Derived; now: number }) {
   const [query, setQuery] = useState("")
   const q = query.trim().toLowerCase()
+  // Rider verification photos (profile photo + private passport photograph).
+  const { data: verify } = useSWR("admin-rider-verifications", adminRiderVerifications, { revalidateOnFocus: true })
+  const verifyById = new Map((verify?.rows ?? []).map((r) => [r.riderId, r]))
+  const blockedCount = verify?.available ? (verify.rows.filter((r) => !r.hasPhoto || !r.passportSubmittedAt).length) : 0
+  const [passport, setPassport] = useState<{ name: string; url: string | null; error: string | null; loading: boolean } | null>(null)
+  async function openPassport(riderId: string, name: string) {
+    setPassport({ name, url: null, error: null, loading: true })
+    const result = await adminPassportPhotoUrl(riderId)
+    setPassport({ name, url: result.url, error: result.error, loading: false })
+  }
   const rows = d.riders
     .map((rider) => {
       const orders = d.w.orders.filter((o) => o.rider_id === rider.id)
@@ -555,29 +566,64 @@ function RidersSection({ d, now }: { d: Derived; now: number }) {
         <StatCard label="On a delivery" value={String(new Set(d.active.map((o) => o.rider_id)).size)} icon={Truck} tone="dark" />
         <StatCard label="Rider payouts earned" value={naira(d.sum(d.delivered, "rider_earning"))} hint="70% of delivery fees" icon={Wallet} tone="warning" />
       </StatGrid>
+      {verify?.available && blockedCount ? (
+        <p className="rounded-xl bg-amber-50 px-4 py-3 text-xs font-semibold text-amber-900">{blockedCount} rider{blockedCount === 1 ? " is" : "s are"} blocked until they add a profile photo and a passport photograph. Blocked riders can&apos;t go online or accept deliveries.</p>
+      ) : null}
+      {verify?.error ? <p className="rounded-xl bg-red-50 px-4 py-3 text-xs font-semibold text-red-700">{verify.error}</p> : null}
       <SearchInput value={query} onChange={setQuery} placeholder="Search riders…" className="sm:max-w-sm" />
       <Panel bodyClassName="p-0">
         {rows.length === 0 ? <EmptyState icon={Bike} title={d.riders.length ? "No matching riders" : "No riders yet"} body={d.riders.length ? undefined : "Riders are added through approved roles in Supabase."} /> : (
           <div className="overflow-x-auto">
-            <table className="w-full min-w-[760px] border-collapse text-left">
-              <thead><tr className="border-b border-border bg-secondary/60 text-[11px] font-bold uppercase tracking-wide text-muted-foreground"><th className="px-5 py-3">Rider</th><th className="px-4 py-3">Availability</th><th className="px-4 py-3">Active</th><th className="px-4 py-3">Delivered</th><th className="px-4 py-3">Earned</th><th className="px-4 py-3">Declines</th></tr></thead>
+            <table className="w-full min-w-[1040px] border-collapse text-left">
+              <thead><tr className="border-b border-border bg-secondary/60 text-[11px] font-bold uppercase tracking-wide text-muted-foreground"><th className="px-5 py-3">Rider</th><th className="px-4 py-3">Photos</th><th className="px-4 py-3">Availability</th><th className="px-4 py-3">Active</th><th className="px-4 py-3">Delivered</th><th className="px-4 py-3">Earned</th><th className="px-4 py-3">Declines</th></tr></thead>
               <tbody>
-                {rows.map(({ rider, active, delivered, earnings, declines, location }) => (
+                {rows.map(({ rider, active, delivered, earnings, declines, location }) => {
+                  const v = verifyById.get(rider.id)
+                  return (
                   <tr key={rider.id} className="border-b border-border last:border-0">
                     <td className="px-5 py-3.5"><PersonCell person={rider} name={d.nameOf(rider.id)} /></td>
+                    <td className="px-4 py-3.5">
+                      {!verify?.available ? <span className="text-xs text-muted-foreground">Not switched on</span> : (
+                        <div className="flex flex-col items-start gap-1">
+                          <div className="flex flex-wrap gap-1">
+                            {v?.hasPhoto ? <Badge tone="success">Profile photo</Badge> : <Badge tone="danger">No profile photo</Badge>}
+                            {v?.passportSubmittedAt ? <Badge tone="success">Passport submitted</Badge> : <Badge tone="danger">Passport missing</Badge>}
+                          </div>
+                          {!v?.hasPhoto || !v?.passportSubmittedAt ? <span className="text-[11px] font-bold text-red-700">Blocked</span> : null}
+                          {v?.passportSubmittedAt ? <button type="button" onClick={() => void openPassport(rider.id, d.nameOf(rider.id))} className="text-xs font-bold text-brand hover:underline">View passport photo</button> : null}
+                        </div>
+                      )}
+                    </td>
                     <td className="px-4 py-3.5">{d.isLive(rider.id) ? <Badge tone="success">Live</Badge> : <Badge>{location ? `Last seen ${timeAgo(location.updated_at, now)}` : "Offline"}</Badge>}</td>
                     <td className="px-4 py-3.5 text-sm font-bold tabular-nums">{active}</td>
                     <td className="px-4 py-3.5 text-sm tabular-nums">{delivered}</td>
                     <td className="px-4 py-3.5 text-sm font-bold tabular-nums">{naira(earnings)}</td>
                     <td className="px-4 py-3.5 text-sm tabular-nums text-muted-foreground">{declines}</td>
                   </tr>
-                ))}
+                  )
+                })}
               </tbody>
             </table>
           </div>
         )}
       </Panel>
       <p className="text-[11px] text-muted-foreground">&quot;Live&quot; means the rider&apos;s phone shared GPS in the last 2 minutes. A real online/offline shift status needs the profiles.is_online column from the migration.</p>
+      {passport ? (
+        <div className="fixed inset-0 z-[90] flex items-center justify-center p-4">
+          <button type="button" aria-label="Close" onClick={() => setPassport(null)} className="absolute inset-0 bg-black/60" />
+          <section role="dialog" aria-modal="true" aria-label={`Passport photograph: ${passport.name}`} className="relative flex max-h-full w-full max-w-md flex-col gap-3 rounded-2xl bg-card p-4 shadow-2xl">
+            <div className="flex items-center justify-between gap-3">
+              <p className="text-sm font-extrabold">Passport photograph · {passport.name}</p>
+              <button type="button" onClick={() => setPassport(null)} className="min-h-10 rounded-xl px-3 text-sm font-bold text-muted-foreground hover:bg-secondary">Close</button>
+            </div>
+            {passport.loading ? <p className="py-10 text-center text-sm text-muted-foreground">Loading…</p> : passport.url ? (
+              // eslint-disable-next-line @next/next/no-img-element -- private, short-lived signed URL; never cached by next/image
+              <img src={passport.url} alt={`Passport photograph of ${passport.name}`} className="max-h-[70vh] w-full rounded-xl object-contain" />
+            ) : <p role="alert" className="rounded-xl bg-red-50 p-3 text-sm font-semibold text-red-700">{passport.error ?? "Couldn't open the photo."}</p>}
+            <p className="text-[11px] text-muted-foreground">Private. This link expires 60 seconds after opening.</p>
+          </section>
+        </div>
+      ) : null}
     </div>
   )
 }

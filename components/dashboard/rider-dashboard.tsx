@@ -29,6 +29,8 @@ import Image from "next/image"
 import { AdminPreviewBar, useSignOut } from "@/components/dashboard/shell"
 import { PushToggle } from "@/components/app/push-toggle"
 import { InstallEntry } from "@/components/pwa/install-entry"
+import { RiderProfileGate } from "@/components/dashboard/rider-profile-gate"
+import { getMyRiderVerification } from "@/app/actions/rider-verification"
 import { OrderAlarmBanner, OrderAlertsControl, useOrderAlarm } from "@/components/dashboard/order-alerts"
 import { useRiderLocationSharing } from "@/components/screens/use-rider-location-sharing"
 import {
@@ -68,7 +70,7 @@ function mapsLink(order: RiderOrder, leg: "pickup" | "dropoff") {
 
 export function RiderDashboard({ preview = false }: { preview?: boolean }) {
   const [tab, setTab] = useState<Tab>("home")
-  const [online, setOnline] = useState(true)
+  const [onlineChoice, setOnline] = useState(true)
   const [previewId, setPreviewId] = useState("")
   const { data: targets } = useSWR(preview ? "dashboard-preview-targets" : null, getPreviewTargets)
   useEffect(() => {
@@ -83,6 +85,14 @@ export function RiderDashboard({ preview = false }: { preview?: boolean }) {
   const now = useNow(30_000)
   const workspace = data?.data ?? EMPTY
   const loadError = data?.error ?? (error ? "Could not load your deliveries." : null)
+
+  // Rider verification: a profile photo and a passport photograph are required before going
+  // online or accepting deliveries. Until the database change is applied (`available` false)
+  // nothing is required. Nothing else is blocked (history, earnings, profile, active deliveries).
+  const { data: verification, mutate: refreshVerification } = useSWR(preview ? null : "rider-verification", getMyRiderVerification, { revalidateOnFocus: true })
+  const verify = verification?.data
+  const needsProfile = Boolean(verify?.available && !verify.complete)
+  const online = onlineChoice && !needsProfile
 
   const mine = workspace.orders.filter((o) => o.rider_id === workspace.riderId)
   const active = mine.filter((o) => o.status === "assigned" || o.status === "picked_up")
@@ -124,6 +134,7 @@ export function RiderDashboard({ preview = false }: { preview?: boolean }) {
   }, [preview])
   function setOnlineState(next: boolean) {
     if (preview) return
+    if (next && needsProfile) { toasts.push("Add your profile photo and passport photograph first.", "error"); return }
     setOnline(next)
     try { window.localStorage.setItem(ONLINE_KEY, next ? "1" : "0") } catch { /* storage unavailable */ }
     if (!next && location.sharingOrderId) location.toggleSharing(location.sharingOrderId)
@@ -147,17 +158,17 @@ export function RiderDashboard({ preview = false }: { preview?: boolean }) {
             <p className="truncate text-sm font-extrabold">{workspace.riderName ?? "Rider"}</p>
             <p className="flex items-center gap-1.5 text-[11px] font-semibold text-white/80">
               <span className={cn("size-2 rounded-full", online ? "bg-emerald-400" : "bg-white/40")} />
-              {online ? "Online · receiving requests" : "Offline"}
+              {online ? "Online · receiving requests" : needsProfile ? "Offline · complete your profile" : "Offline"}
             </p>
           </div>
           <button
             type="button"
             role="switch"
             aria-checked={online}
-            aria-label={online ? "Go offline" : "Go online"}
-            disabled={preview}
+            aria-label={online ? "Go offline" : needsProfile ? "Complete your profile to go online" : "Go online"}
+            disabled={preview || needsProfile}
             onClick={() => setOnlineState(!online)}
-            className={cn("flex h-11 items-center gap-2 rounded-full px-4 text-sm font-extrabold transition-colors", online ? "bg-white text-brand" : "bg-white/15 text-white ring-1 ring-white/40")}
+            className={cn("flex h-11 items-center gap-2 rounded-full px-4 text-sm font-extrabold transition-colors disabled:opacity-60", online ? "bg-white text-brand" : "bg-white/15 text-white ring-1 ring-white/40")}
           >
             <Power aria-hidden="true" className="size-4" />
             {online ? "Online" : "Go online"}
@@ -173,6 +184,7 @@ export function RiderDashboard({ preview = false }: { preview?: boolean }) {
             <>
               {tab === "home" ? (
                 <>
+                  {needsProfile && verify ? <RiderProfileGate status={verify} onSaved={() => refreshVerification()} /> : null}
                   {preview ? null : <PushToggle hideWhenOn why="when there's a new delivery request" />}
                   {preview ? null : <OrderAlertsControl alarm={alarm} what="a new delivery request" />}
                   <div className="grid grid-cols-2 gap-3">
@@ -189,7 +201,9 @@ export function RiderDashboard({ preview = false }: { preview?: boolean }) {
                       <Radio aria-hidden="true" className="size-4 text-brand" />Delivery requests
                       {online && requests.length ? <Badge tone="brand">{requests.length}</Badge> : null}
                     </h2>
-                    {!online ? (
+                    {needsProfile ? (
+                      <Panel><EmptyState icon={Power} title="Complete your profile first" body="Add your profile photo and passport photograph above to go online and see delivery requests." /></Panel>
+                    ) : !online ? (
                       <Panel><EmptyState icon={Power} title="You're offline" body="Requests are hidden and location sharing is off." action={<ActionButton onClick={() => setOnlineState(true)}>Go online</ActionButton>} /></Panel>
                     ) : requests.length === 0 ? (
                       <Panel><EmptyState icon={Package} title="No requests right now" body="When a vendor accepts an order, it shows up here. This screen refreshes every 15 seconds." /></Panel>
