@@ -38,7 +38,7 @@ import {
   type VendorWorkspace,
 } from "@/app/actions/dashboard"
 import { useApp } from "@/lib/store"
-import { OrderAlarmBanner, OrderAlertsControl, useOrderAlarm } from "@/components/dashboard/order-alerts"
+import { OrderAlarmBanner, useOrderAlarm } from "@/components/dashboard/order-alerts"
 import { CatalogImage } from "@/components/app/catalog-image"
 import { MAX_VIDEO_MB, MAX_VIDEO_SECONDS, uploadMenuMedia, type MediaKind } from "@/lib/menu-media"
 import { AdminPreviewBar, DashboardShell, type NavItem, type ShellNotice } from "@/components/dashboard/shell"
@@ -174,7 +174,6 @@ export function VendorDashboard({ preview = false }: { preview?: boolean }) {
       {loadError ? <div className="mb-5"><ErrorBanner message={loadError} onRetry={() => void mutate()} /></div> : null}
       {preview && !previewId ? null : isLoading && !data ? <DashboardSkeleton /> : (
         <>
-          {section === "orders" && !preview ? <div className="mb-5"><OrderAlertsControl alarm={alarm} what="a new order" /></div> : null}
           {section === "orders" ? <OrdersBoard groups={groups} board={board} setBoard={setBoard} onRespond={respond} now={now} readOnly={preview} /> : null}
           {section === "overview" ? <Overview orders={orders} groups={groups} go={(b) => { setBoard(b); setSection("orders") }} /> : null}
           {section === "menu" ? <MenuSection workspace={workspace} readOnly={preview} onChanged={() => mutate()} notify={(m, tone) => toasts.push(m, tone)} /> : null}

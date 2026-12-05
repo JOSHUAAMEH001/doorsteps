@@ -95,7 +95,17 @@ function playBurst(beeps = 4) {
   } catch { /* ignore */ }
 }
 
+/** True once the person has tapped/typed on this page (where the browser can tell us). */
+export function hasUserActivation(): boolean {
+  if (typeof navigator === "undefined") return false
+  const ua = (navigator as Navigator & { userActivation?: { hasBeenActive: boolean } }).userActivation
+  return Boolean(ua?.hasBeenActive)
+}
+
 function vibrate(pattern: number | number[]) {
+  // Browsers refuse vibration before the first tap; don't even ask (avoids console warnings).
+  const ua = (navigator as Navigator & { userActivation?: { hasBeenActive: boolean } }).userActivation
+  if (ua && !ua.hasBeenActive) return
   try { navigator.vibrate?.(pattern) } catch { /* not supported */ }
 }
 
@@ -133,10 +143,11 @@ export function stopAlarm() {
   if (wasRinging) vibrate(0)
 }
 
-/** Short confirmation chirp when alerts are turned on. */
-export function testChirp() {
-  playBurst(2)
-  vibrate(200)
+/** If the alarm is already ringing (silently, before the first tap), sound it right now. */
+export function kickAlarm() {
+  if (!isRinging()) return
+  if (toneTimer !== null) playBurst()
+  if (buzzTimer !== null) vibrate(VIBRATE_PATTERN)
 }
 
 /* ---------------------------------------------------------------------------

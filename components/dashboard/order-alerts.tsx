@@ -1,44 +1,34 @@
 "use client"
 
 import { useCallback, useEffect, useRef, useState } from "react"
-import { BellRing, Volume2, VolumeX } from "lucide-react"
-import { alarmSupported, audioReady, keepScreenAwake, startAlarm, stopAlarm, testChirp, unlockAudio } from "@/lib/order-alarm"
-import { cn } from "@/lib/utils"
+import { BellRing } from "lucide-react"
+import { audioReady, hasUserActivation, keepScreenAwake, kickAlarm, startAlarm, stopAlarm, unlockAudio } from "@/lib/order-alarm"
 
 /**
- * In-app order alarm for the vendor and rider panels.
+ * In-app order alarm for the vendor, rider and admin panels. It is always on: there is no
+ * on/off or mute setting.
  *
- * It does not fetch anything itself: the panel passes the ids of its waiting orders (pending
- * orders for a vendor, open delivery requests for a rider) from the polling it already does.
+ * It does not fetch anything itself: the panel passes the ids of its waiting items (pending
+ * orders for a vendor, open delivery requests for a rider, unread alerts for an admin) from the
+ * polling it already does.
  *  - The ids present when the panel first loads are remembered and never ring.
- *  - A new id rings once. It stops when the order is handled (it leaves the list, or the panel
- *    calls handled()), on Silence, or after 60 s at most.
- *  - Alerts stay off until the person taps "Turn on order alerts" (browsers need a tap before
- *    they allow sound). The choice and the mute switch are remembered on this device.
+ *  - A new id rings once (never twice). It stops when the item is handled (it leaves the list,
+ *    or the panel calls handled()), on Silence (only the items ringing at that moment), or after
+ *    60 s of audible ringing per item.
+ *  - Browsers only allow sound/vibration after a tap. The first tap anywhere unlocks it silently;
+ *    until then the banner says "Tap anywhere once to allow sound." and the alarm sounds on that
+ *    tap if the item is still waiting.
  */
 
-const ON_KEY = "doors-order-alerts"
-const MUTE_KEY = "doors-order-alerts-muted"
 const MAX_RING_MS = 60_000
-
-function readFlag(key: string, value: string) {
-  try { return window.localStorage.getItem(key) === value } catch { return false }
-}
-function writeFlag(key: string, value: string | null) {
-  try {
-    if (value === null) window.localStorage.removeItem(key)
-    else window.localStorage.setItem(key, value)
-  } catch { /* storage unavailable: the choice lasts for this visit only */ }
-}
+// Old per-device settings from the earlier on/off + mute controls. Ignored and cleared so nobody
+// stays muted by a stale choice.
+const OLD_KEYS = ["doors-order-alerts", "doors-order-alerts-muted"]
 
 export type OrderAlarm = {
-  supported: boolean
-  enabled: boolean
-  muted: boolean
+  /** False until the browser lets this page play sound (before the first tap). */
   soundReady: boolean
   ringing: string[]
-  turnOn: () => void
-  toggleMute: () => void
   silence: () => void
   handled: (id: string) => void
 }
@@ -50,39 +40,46 @@ export type OrderAlarm = {
  * @param silentIds  ids that are tracked but must not ring (e.g. requests while a rider is offline)
  */
 export function useOrderAlarm({ ids, ready, active, silentIds = [] }: { ids: string[]; ready: boolean; active: boolean; silentIds?: string[] }): OrderAlarm {
-  const [supported, setSupported] = useState(false)
-  const [enabled, setEnabled] = useState(false)
-  const [muted, setMuted] = useState(false)
   const [soundReady, setSoundReady] = useState(false)
   const [ringing, setRinging] = useState<string[]>([])
   const seen = useRef<Set<string> | null>(null)
+  const audibleSince = useRef(new Map<string, number>())
   const idsKey = ids.join(",")
   const silentKey = silentIds.join(",")
 
-  // Saved choices are read in the browser only (no localStorage on the server).
+  // Unlock sound silently on the first tap/key anywhere (no visible control). The audio context
+  // lives for the whole page, so it stays unlocked across screen changes; a reload needs one tap.
   useEffect(() => {
+    try { OLD_KEYS.forEach((k) => window.localStorage.removeItem(k)) } catch { /* storage unavailable */ }
+    let alive = true
+    const tryUnlock = () => {
+      if (audioReady()) { if (alive) setSoundReady(true); return }
+      void unlockAudio().then((ok) => { if (alive && ok) setSoundReady(true) })
+    }
+    // Right after a login the browser may already count the login tap (Chrome, Android).
     const t = window.setTimeout(() => {
-      setSupported(alarmSupported())
-      setEnabled(readFlag(ON_KEY, "on"))
-      setMuted(readFlag(MUTE_KEY, "1"))
-      setSoundReady(audioReady())
+      if (audioReady()) setSoundReady(true)
+      else if (hasUserActivation()) tryUnlock()
     }, 0)
-    return () => window.clearTimeout(t)
+    // iPhones can suspend audio when the app goes to the background: re-check on return, and
+    // the next tap unlocks it again.
+    const onVisible = () => { if (document.visibilityState === "visible" && alive) setSoundReady(audioReady()) }
+    const opts = { capture: true, passive: true } as const
+    window.addEventListener("pointerdown", tryUnlock, opts)
+    window.addEventListener("touchstart", tryUnlock, opts)
+    window.addEventListener("keydown", tryUnlock, opts)
+    document.addEventListener("visibilitychange", onVisible)
+    return () => {
+      alive = false
+      window.clearTimeout(t)
+      window.removeEventListener("pointerdown", tryUnlock, opts)
+      window.removeEventListener("touchstart", tryUnlock, opts)
+      window.removeEventListener("keydown", tryUnlock, opts)
+      document.removeEventListener("visibilitychange", onVisible)
+    }
   }, [])
 
-  // After a reload the browser needs one more tap before it allows sound again.
-  useEffect(() => {
-    if (!enabled || soundReady) return
-    const onTap = () => { void unlockAudio().then((ok) => { if (ok) setSoundReady(true) }) }
-    window.addEventListener("pointerdown", onTap, { passive: true })
-    window.addEventListener("keydown", onTap)
-    return () => {
-      window.removeEventListener("pointerdown", onTap)
-      window.removeEventListener("keydown", onTap)
-    }
-  }, [enabled, soundReady])
-
-  // Detect new waiting orders. Orders already there on first load never ring.
+  // Detect new waiting items. Items already there on first load never ring; an id rings once.
   useEffect(() => {
     if (!ready) return
     const current = idsKey ? idsKey.split(",") : []
@@ -93,94 +90,54 @@ export function useOrderAlarm({ ids, ready, active, silentIds = [] }: { ids: str
     const silent = new Set(silentKey ? silentKey.split(",") : [])
     const fresh = current.filter((id) => !seen.current!.has(id))
     fresh.forEach((id) => seen.current!.add(id))
-    const loud = fresh.filter((id) => !silent.has(id))
+    const loud = active ? fresh.filter((id) => !silent.has(id)) : []
     const present = new Set(current)
-    const update = (prev: string[]) => {
+    setRinging((prev) => {
       // Drop items that are no longer waiting (accepted, rejected, taken by someone else, read…).
-      const kept = prev.filter((id) => present.has(id))
-      const next = active && enabled && !muted ? [...kept, ...loud] : kept
+      const next = [...prev.filter((id) => present.has(id)), ...loud]
       return next.length === prev.length && next.every((id, i) => id === prev[i]) ? prev : next
-    }
-    setRinging(update)
-  }, [idsKey, silentKey, ready, active, enabled, muted])
+    })
+  }, [idsKey, silentKey, ready, active])
 
-  // Drive the sound/vibration from the ringing list, and cap each ring at 60 s.
+  // Drive the sound/vibration from the ringing list.
   const ringingKey = ringing.join(",")
   useEffect(() => {
     if (!ringingKey) { stopAlarm(); return }
     startAlarm()
-    const cap = window.setTimeout(() => setRinging([]), MAX_RING_MS)
-    return () => window.clearTimeout(cap)
   }, [ringingKey])
+
+  // Sound immediately when the first tap unlocks audio while something is already waiting.
+  useEffect(() => { if (soundReady) kickAlarm() }, [soundReady])
+
+  // 60 s cap per item, counted from when it could actually be heard (after the first tap), so
+  // an order that arrived before the tap still rings when the tap comes.
+  useEffect(() => {
+    if (!ringingKey || !soundReady) return
+    const now = Date.now()
+    const list = ringingKey.split(",")
+    list.forEach((id) => { if (!audibleSince.current.has(id)) audibleSince.current.set(id, now) })
+    const nextEnd = Math.min(...list.map((id) => (audibleSince.current.get(id) ?? now) + MAX_RING_MS))
+    const timer = window.setTimeout(() => {
+      const at = Date.now()
+      setRinging((prev) => prev.filter((id) => (audibleSince.current.get(id) ?? at) + MAX_RING_MS > at))
+    }, Math.max(0, nextEnd - now))
+    return () => window.clearTimeout(timer)
+  }, [ringingKey, soundReady])
 
   // Never leave an alarm running when the panel closes.
   useEffect(() => () => stopAlarm(), [])
 
-  // Keep the screen on while alerts are on and this panel is open (if the browser supports it).
+  // Keep the screen on while this panel is open (where the browser supports it).
   useEffect(() => {
-    if (!enabled || !active) return
+    if (!active) return
     return keepScreenAwake()
-  }, [enabled, active])
+  }, [active])
 
-  const turnOn = useCallback(() => {
-    writeFlag(ON_KEY, "on")
-    writeFlag(MUTE_KEY, null)
-    setEnabled(true)
-    setMuted(false)
-    void unlockAudio().then((ok) => {
-      setSoundReady(ok)
-      testChirp()
-    })
-  }, [])
-
-  const toggleMute = useCallback(() => {
-    const next = !muted
-    writeFlag(MUTE_KEY, next ? "1" : null)
-    setMuted(next)
-    if (next) setRinging([])
-    void unlockAudio().then((ok) => { if (ok) setSoundReady(true) })
-  }, [muted])
-
+  // Silence stops only what is ringing now; the next new item rings again.
   const silence = useCallback(() => setRinging([]), [])
   const handled = useCallback((id: string) => setRinging((prev) => (prev.includes(id) ? prev.filter((x) => x !== id) : prev)), [])
 
-  return { supported, enabled, muted, soundReady, ringing, turnOn, toggleMute, silence, handled }
-}
-
-/** "Turn on order alerts" card, or the on/mute row once alerts are on. */
-export function OrderAlertsControl({ alarm, what }: { alarm: OrderAlarm; what: string }) {
-  if (!alarm.supported) return null
-  if (!alarm.enabled) {
-    return (
-      <div className="flex flex-col gap-3 rounded-2xl border border-amber-300 bg-amber-50 p-4 sm:flex-row sm:items-center">
-        <span className="flex size-10 shrink-0 items-center justify-center rounded-xl bg-amber-100 text-amber-800"><BellRing aria-hidden="true" className="size-5" /></span>
-        <div className="min-w-0 flex-1">
-          <p className="text-sm font-extrabold text-amber-950">Turn on order alerts</p>
-          <p className="text-xs text-amber-900">Rings loudly and vibrates when {what} arrives while DOORS is open on this phone.</p>
-        </div>
-        <button type="button" onClick={alarm.turnOn} className="min-h-11 shrink-0 rounded-xl bg-amber-500 px-4 text-sm font-extrabold text-white shadow-sm active:scale-[0.98]">Turn on order alerts</button>
-      </div>
-    )
-  }
-  return (
-    <div className="flex items-center gap-3 rounded-2xl border border-border bg-card px-4 py-2.5">
-      {alarm.muted ? <VolumeX aria-hidden="true" className="size-5 shrink-0 text-muted-foreground" /> : <Volume2 aria-hidden="true" className="size-5 shrink-0 text-emerald-600" />}
-      <div className="min-w-0 flex-1">
-        <p className="text-sm font-bold text-foreground">{alarm.muted ? "Order alerts muted" : "Order alerts on"}</p>
-        <p className="text-[11px] text-muted-foreground">{alarm.muted ? "New orders still show here, without sound." : alarm.soundReady ? "Keep DOORS open to hear new orders." : "Tap anywhere once to allow sound."}</p>
-      </div>
-      <button
-        type="button"
-        role="switch"
-        aria-checked={!alarm.muted}
-        aria-label={alarm.muted ? "Unmute order alerts" : "Mute order alerts"}
-        onClick={alarm.toggleMute}
-        className={cn("min-h-11 shrink-0 rounded-xl px-3 text-sm font-bold", alarm.muted ? "bg-brand text-brand-foreground" : "border border-border bg-background text-foreground")}
-      >
-        {alarm.muted ? "Unmute" : "Mute"}
-      </button>
-    </div>
-  )
+  return { soundReady, ringing, silence, handled }
 }
 
 /** Full-width banner with a big Silence button while the alarm rings. */
@@ -190,7 +147,10 @@ export function OrderAlarmBanner({ alarm, label }: { alarm: OrderAlarm; label: s
     <div role="alert" className="fixed inset-x-0 top-0 z-[85] flex justify-center px-3 pt-[calc(env(safe-area-inset-top)+0.5rem)]">
       <div className="flex w-full max-w-xl items-center gap-3 rounded-2xl bg-red-600 p-3 text-white shadow-2xl ring-4 ring-red-300/60 motion-safe:animate-pulse">
         <BellRing aria-hidden="true" className="size-6 shrink-0" />
-        <p className="line-clamp-2 min-w-0 flex-1 text-sm font-extrabold">{label}</p>
+        <div className="min-w-0 flex-1">
+          <p className="line-clamp-2 text-sm font-extrabold">{label}</p>
+          {alarm.soundReady ? null : <p className="text-xs font-semibold text-white/90">Tap anywhere once to allow sound.</p>}
+        </div>
         <button type="button" onClick={alarm.silence} className="min-h-11 shrink-0 rounded-xl bg-white px-4 text-sm font-extrabold text-red-700">Silence</button>
       </div>
     </div>
