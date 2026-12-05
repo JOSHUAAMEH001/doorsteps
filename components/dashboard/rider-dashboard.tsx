@@ -88,10 +88,30 @@ export function RiderDashboard({ preview = false }: { preview?: boolean }) {
   const active = mine.filter((o) => o.status === "assigned" || o.status === "picked_up")
   const requests = workspace.orders.filter((o) => o.status === "confirmed" && !o.rider_id)
   const history = mine.filter((o) => o.status === "delivered" || o.status === "cancelled")
-  // Loud in-app alarm for new delivery requests (reuses this 15 s polling). Requests are
-  // tracked even while offline so going online doesn't ring for old ones.
-  const alarm = useOrderAlarm({ ids: requests.map((o) => o.id), ready: Boolean(data && !data.error && !error), active: online && !preview })
-  const ringingRequest = requests.find((o) => o.id === alarm.ringing[alarm.ringing.length - 1])
+  // Loud in-app alarm (reuses this 15 s polling) for:
+  //  - "r:<id>" new delivery requests, only while online (requests that appear while offline
+  //    are tracked silently, so going online doesn't ring for old ones), and
+  //  - "a:<id>" deliveries an admin assigns directly to this rider (rings even while offline,
+  //    and even if the rider had already seen the order as a request).
+  // Deliveries the rider accepts themselves are tracked silently: accepting never rings.
+  const [selfAccepted, setSelfAccepted] = useState<string[]>([])
+  const assignedToMe = mine.filter((o) => o.status === "assigned")
+  const alarm = useOrderAlarm({
+    ids: [...requests.map((o) => `r:${o.id}`), ...assignedToMe.map((o) => `a:${o.id}`)],
+    silentIds: [
+      ...(online ? [] : requests.map((o) => `r:${o.id}`)),
+      ...assignedToMe.filter((o) => selfAccepted.includes(o.id)).map((o) => `a:${o.id}`),
+    ],
+    ready: Boolean(data && !data.error && !error),
+    active: !preview,
+  })
+  const ringingKey = alarm.ringing[alarm.ringing.length - 1] ?? ""
+  const ringingRequest = ringingKey.startsWith("r:") ? requests.find((o) => o.id === ringingKey.slice(2)) : undefined
+  const ringingAssigned = ringingKey.startsWith("a:") ? assignedToMe.find((o) => o.id === ringingKey.slice(2)) : undefined
+  function onRequestAction(id: string, kind: "accept" | "decline") {
+    if (kind === "accept") setSelfAccepted((prev) => (prev.includes(id) ? prev : [...prev.slice(-49), id]))
+    alarm.handled(`r:${id}`)
+  }
   const today = workspace.earnings.find((row) => row.day === todayKey())
 
   // In admin preview, never share the admin's own GPS: give the hook no orders to track.
@@ -174,7 +194,7 @@ export function RiderDashboard({ preview = false }: { preview?: boolean }) {
                     ) : requests.length === 0 ? (
                       <Panel><EmptyState icon={Package} title="No requests right now" body="When a vendor accepts an order, it shows up here. This screen refreshes every 15 seconds." /></Panel>
                     ) : (
-                      requests.map((order) => <RequestCard key={order.id} order={order} onAct={alarm.handled} run={run} now={now} hasActive={active.length > 0} readOnly={preview} />)
+                      requests.map((order) => <RequestCard key={order.id} order={order} onAct={onRequestAction} run={run} now={now} hasActive={active.length > 0} readOnly={preview} />)
                     )}
                   </section>
                 </>
@@ -203,7 +223,7 @@ export function RiderDashboard({ preview = false }: { preview?: boolean }) {
           ))}
         </div>
       </nav>
-      <OrderAlarmBanner alarm={alarm} label={ringingRequest ? `New delivery request ${ringingRequest.order_code} · ${ringingRequest.vendors?.name ?? "Pickup"}` : "New delivery request"} />
+      <OrderAlarmBanner alarm={alarm} label={ringingAssigned ? `New delivery ${ringingAssigned.order_code} assigned to you · ${ringingAssigned.vendors?.name ?? "Pickup"}` : ringingRequest ? `New delivery request ${ringingRequest.order_code} · ${ringingRequest.vendors?.name ?? "Pickup"}` : "New delivery request"} />
       <Toasts toasts={toasts.toasts} onDismiss={toasts.dismiss} />
     </div>
   )
@@ -327,11 +347,11 @@ function Leg({ icon: Icon, label, title, detail, active, href }: { icon: typeof 
  * Requests
  * ------------------------------------------------------------------------- */
 
-function RequestCard({ order, onAct, run, now, hasActive, readOnly }: { order: RiderOrder; onAct: (id: string) => void; run: Runner; now: number; hasActive: boolean; readOnly: boolean }) {
+function RequestCard({ order, onAct, run, now, hasActive, readOnly }: { order: RiderOrder; onAct: (id: string, kind: "accept" | "decline") => void; run: Runner; now: number; hasActive: boolean; readOnly: boolean }) {
   const [busy, setBusy] = useState<"accept" | "decline" | null>(null)
   async function act(kind: "accept" | "decline") {
     setBusy(kind)
-    onAct(order.id)
+    onAct(order.id, kind)
     if (kind === "accept") await run(`${order.order_code} is yours. Head to ${order.vendors?.name ?? "the vendor"}.`, () => acceptRiderOrder(order.id))
     else await run(`${order.order_code} hidden from your requests.`, () => declineRiderOrder(order.id))
     setBusy(null)

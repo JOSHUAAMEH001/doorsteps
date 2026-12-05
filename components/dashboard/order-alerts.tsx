@@ -44,11 +44,12 @@ export type OrderAlarm = {
 }
 
 /**
- * @param ids     waiting order ids from the latest successful load
- * @param ready   true only when `ids` comes from a successful load (never on an error)
- * @param active  false in admin preview, or while a rider is offline: nothing rings
+ * @param ids        waiting item ids from the latest successful load (orders, requests or notifications)
+ * @param ready      true only when `ids` comes from a successful load (never on an error)
+ * @param active     false in admin preview: nothing rings
+ * @param silentIds  ids that are tracked but must not ring (e.g. requests while a rider is offline)
  */
-export function useOrderAlarm({ ids, ready, active }: { ids: string[]; ready: boolean; active: boolean }): OrderAlarm {
+export function useOrderAlarm({ ids, ready, active, silentIds = [] }: { ids: string[]; ready: boolean; active: boolean; silentIds?: string[] }): OrderAlarm {
   const [supported, setSupported] = useState(false)
   const [enabled, setEnabled] = useState(false)
   const [muted, setMuted] = useState(false)
@@ -56,6 +57,7 @@ export function useOrderAlarm({ ids, ready, active }: { ids: string[]; ready: bo
   const [ringing, setRinging] = useState<string[]>([])
   const seen = useRef<Set<string> | null>(null)
   const idsKey = ids.join(",")
+  const silentKey = silentIds.join(",")
 
   // Saved choices are read in the browser only (no localStorage on the server).
   useEffect(() => {
@@ -88,17 +90,19 @@ export function useOrderAlarm({ ids, ready, active }: { ids: string[]; ready: bo
       seen.current = new Set(current)
       return
     }
+    const silent = new Set(silentKey ? silentKey.split(",") : [])
     const fresh = current.filter((id) => !seen.current!.has(id))
     fresh.forEach((id) => seen.current!.add(id))
+    const loud = fresh.filter((id) => !silent.has(id))
     const present = new Set(current)
     const update = (prev: string[]) => {
-      // Drop orders that are no longer waiting (accepted, rejected, taken by someone else…).
+      // Drop items that are no longer waiting (accepted, rejected, taken by someone else, read…).
       const kept = prev.filter((id) => present.has(id))
-      const next = active && enabled && !muted ? [...kept, ...fresh] : kept
+      const next = active && enabled && !muted ? [...kept, ...loud] : kept
       return next.length === prev.length && next.every((id, i) => id === prev[i]) ? prev : next
     }
     setRinging(update)
-  }, [idsKey, ready, active, enabled, muted])
+  }, [idsKey, silentKey, ready, active, enabled, muted])
 
   // Drive the sound/vibration from the ringing list, and cap each ring at 60 s.
   const ringingKey = ringing.join(",")
@@ -186,7 +190,7 @@ export function OrderAlarmBanner({ alarm, label }: { alarm: OrderAlarm; label: s
     <div role="alert" className="fixed inset-x-0 top-0 z-[85] flex justify-center px-3 pt-[calc(env(safe-area-inset-top)+0.5rem)]">
       <div className="flex w-full max-w-xl items-center gap-3 rounded-2xl bg-red-600 p-3 text-white shadow-2xl ring-4 ring-red-300/60 motion-safe:animate-pulse">
         <BellRing aria-hidden="true" className="size-6 shrink-0" />
-        <p className="min-w-0 flex-1 text-sm font-extrabold">{label}</p>
+        <p className="line-clamp-2 min-w-0 flex-1 text-sm font-extrabold">{label}</p>
         <button type="button" onClick={alarm.silence} className="min-h-11 shrink-0 rounded-xl bg-white px-4 text-sm font-extrabold text-red-700">Silence</button>
       </div>
     </div>

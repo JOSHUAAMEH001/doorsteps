@@ -134,8 +134,9 @@ export function VendorDashboard({ preview = false }: { preview?: boolean }) {
 
   async function respond(order: VendorOrder, decision: "accept" | "reject") {
     if (preview) return
-    alarm.handled(order.id)
     if (decision === "reject" && !window.confirm(`Reject order ${order.order_code}? The customer will see it as cancelled.`)) return
+    // Only stop the alarm once the vendor has really decided (a cancelled Reject keeps ringing).
+    alarm.handled(order.id)
     const result = await vendorRespondToOrder(order.id, decision)
     if (result.error) toasts.push(result.error, "error")
     else toasts.push(decision === "accept" ? `${order.order_code} accepted. Start preparing.` : `${order.order_code} rejected.`)
