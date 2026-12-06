@@ -7,7 +7,6 @@ import { BrandLogo } from "@/components/brand/logo"
 import { useApp } from "@/lib/store"
 import { createClient } from "@/lib/supabase/client"
 import { forgetPushOnThisDevice } from "@/lib/push-client"
-import { PushToggle } from "@/components/app/push-toggle"
 import { InstallEntry } from "@/components/pwa/install-entry"
 import { cn } from "@/lib/utils"
 
@@ -127,7 +126,7 @@ export function DashboardShell<T extends string>({
             {subtitle ? <p className="hidden truncate text-xs text-muted-foreground sm:block sm:text-sm">{subtitle}</p> : null}
           </div>
           {headerExtra}
-          <NotificationBell notices={notices} roleLabel={roleLabel} />
+          <NotificationBell notices={notices} />
           <div className="hidden items-center gap-2.5 sm:flex">
             <span className="flex size-10 items-center justify-center rounded-full bg-brand text-sm font-extrabold text-white">{(userName[0] ?? "D").toUpperCase()}</span>
             <span className="max-w-[140px] truncate text-sm font-bold text-foreground">{userName}</span>
@@ -207,13 +206,7 @@ function SidebarContent<T extends string>({ roleLabel, nav, active, onSelect, sh
   )
 }
 
-const PUSH_REASON: Record<string, string> = {
-  Admin: "for every new order, transfers to confirm and cancellations",
-  Vendor: "the moment a new order comes in",
-  Rider: "when you're given a new delivery",
-}
-
-function NotificationBell({ notices, roleLabel }: { notices: ShellNotice[]; roleLabel: string }) {
+function NotificationBell({ notices }: { notices: ShellNotice[] }) {
   const [open, setOpen] = useState(false)
   return (
     <div className="relative">
@@ -248,9 +241,6 @@ function NotificationBell({ notices, roleLabel }: { notices: ShellNotice[]; role
                 ))}
               </ul>
             )}
-            <div className="border-t border-border p-3">
-              <PushToggle compact why={PUSH_REASON[roleLabel] ?? "about your orders"} />
-            </div>
           </div>
         </>
       ) : null}

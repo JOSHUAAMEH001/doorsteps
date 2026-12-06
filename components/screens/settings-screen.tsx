@@ -5,6 +5,7 @@ import { ChevronRight, Globe, Moon, Bell, ShieldCheck, FileText, Trash2, Fingerp
 import type { LucideIcon } from "lucide-react"
 import { ScreenHeader } from "@/components/app/ui"
 import { cn } from "@/lib/utils"
+import { useApp } from "@/lib/store"
 
 function Toggle({ on, onToggle }: { on: boolean; onToggle: () => void }) {
   return (
@@ -29,19 +30,22 @@ function Toggle({ on, onToggle }: { on: boolean; onToggle: () => void }) {
 }
 
 export function SettingsScreen() {
+  const { role } = useApp()
+  const staff = role === "vendor" || role === "rider" || role === "admin"
   const [push, setPush] = useState(true)
   const [promos, setPromos] = useState(true)
   const [dark, setDark] = useState(false)
   const [biometric, setBiometric] = useState(false)
 
   const toggles: { icon: LucideIcon; label: string; desc: string; on: boolean; set: () => void }[] = [
-    {
+    // Vendors, riders and admins can't switch notifications off (their phone is kept registered).
+    ...(staff ? [] : [{
       icon: Bell,
       label: "Push notifications",
       desc: "Order updates & rider alerts",
       on: push,
       set: () => setPush((v) => !v),
-    },
+    }]),
     {
       icon: Bell,
       label: "Promotions & offers",

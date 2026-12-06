@@ -77,9 +77,13 @@ export function NotificationsScreen() {
         </div>
       ) : (
         <>
-          <div className="px-5 pt-1">
-            <PushToggle why="when a restaurant accepts your order, when it's on the way and when it's delivered" />
-          </div>
+          {/* Customers can turn phone notifications on/off here. Vendors, riders and admins can't
+              switch them off: their phone is kept registered by StaffPushGuard. */}
+          {role === "vendor" || role === "rider" || role === "admin" ? null : (
+            <div className="px-5 pt-1">
+              <PushToggle why="when a restaurant accepts your order, when it's on the way and when it's delivered" />
+            </div>
+          )}
 
           {data?.error ? <p role="alert" className="px-5 pt-4 text-sm text-destructive">{data.error}</p> : null}
 
