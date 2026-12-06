@@ -40,6 +40,7 @@ import {
 import { useApp } from "@/lib/store"
 import { OrderAlarmBanner, useOrderAlarm } from "@/components/dashboard/order-alerts"
 import { CatalogImage } from "@/components/app/catalog-image"
+import { PersonAvatar } from "@/components/person-avatar"
 import { MAX_VIDEO_MB, MAX_VIDEO_SECONDS, uploadMenuMedia, type MediaKind } from "@/lib/menu-media"
 import { AdminPreviewBar, DashboardShell, type NavItem, type ShellNotice } from "@/components/dashboard/shell"
 import {
@@ -276,6 +277,9 @@ function VendorOrderCard({ order, onRespond, now, readOnly }: { order: VendorOrd
         <div className="flex flex-col gap-1.5 text-xs text-muted-foreground">
           <p className="flex items-center gap-2"><Phone aria-hidden="true" className="size-3.5" /><span className="font-semibold text-foreground">{order.customer_name}</span>{!isNew ? <a href={`tel:${order.phone}`} className="font-semibold text-brand hover:underline">{order.phone}</a> : null}</p>
           <p className="flex items-start gap-2"><MapPin aria-hidden="true" className="mt-0.5 size-3.5 shrink-0" /><span>{order.dropoff_location}</span></p>
+          {order.rider ? (
+            <p className="flex items-center gap-2 font-semibold text-foreground"><PersonAvatar url={order.rider.avatarUrl} name={order.rider.name} className="size-8 text-xs" />{order.rider.name ?? "Your rider"}</p>
+          ) : null}
           {order.status === "assigned" ? <p className="flex items-center gap-2 font-semibold text-brand"><Bike aria-hidden="true" className="size-3.5" />A rider has claimed this order and is heading to you.</p> : null}
           {order.status === "picked_up" ? <p className="flex items-center gap-2 font-semibold text-foreground"><Bike aria-hidden="true" className="size-3.5" />Picked up. On the way to the customer.</p> : null}
           {order.status === "confirmed" && !order.rider_id ? <p className="flex items-center gap-2"><Bike aria-hidden="true" className="size-3.5" />Waiting for a rider to claim it</p> : null}

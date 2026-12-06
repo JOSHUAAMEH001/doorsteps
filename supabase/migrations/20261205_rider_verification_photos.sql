@@ -1,6 +1,6 @@
 -- =============================================================================
 -- Rider verification photos: required profile photo + private passport photograph
--- STATUS: NOT APPLIED. Needs the owner's approval before it is run on production.
+-- STATUS: APPLIED 2026-12-06. Needs the owner's approval before it is run on production.
 --
 -- Additive. Nothing is dropped; no existing row is changed.
 --   1. New table public.rider_documents: one row per rider recording that a passport

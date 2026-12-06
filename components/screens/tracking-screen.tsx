@@ -10,6 +10,7 @@ import { useApp } from "@/lib/store"
 import { LoadingState, ScreenHeader } from "@/components/app/ui"
 import type { OrderStatus } from "@/lib/order-status"
 import { cn } from "@/lib/utils"
+import { PersonAvatar } from "@/components/person-avatar"
 import { formatNaira } from "@/lib/data"
 
 const CustomerRiderMap = dynamic(() => import("@/components/screens/customer-rider-map"), {
@@ -112,7 +113,11 @@ function TrackingDetails({ order, onSupport }: { order: CustomerTracking; onSupp
 
         {live ? (
           <div className="flex items-center gap-3 rounded-3xl border border-border bg-card p-4 shadow-sm">
-            <span className="flex size-12 shrink-0 items-center justify-center rounded-full bg-brand-soft text-brand"><Bike aria-hidden="true" className="size-6" /></span>
+            {order.riderAvatar ? (
+              <PersonAvatar url={order.riderAvatar} name={order.riderName} className="size-12 text-base" />
+            ) : (
+              <span className="flex size-12 shrink-0 items-center justify-center rounded-full bg-brand-soft text-brand"><Bike aria-hidden="true" className="size-6" /></span>
+            )}
             <div className="min-w-0 flex-1">
               <p className="truncate text-sm font-bold text-foreground">{order.riderName}</p>
               <p className="text-xs text-muted-foreground">DOORS rider</p>

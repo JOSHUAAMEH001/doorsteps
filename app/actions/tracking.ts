@@ -8,6 +8,7 @@ export type CustomerTracking = {
   status: OrderStatus
   riderId: string | null
   riderName: string
+  riderAvatar: string | null
   vendorName: string | null
   dropoffLocation: string | null
   dropoff: { lat: number; lng: number } | null
@@ -33,7 +34,7 @@ export async function getCustomerOrderForTracking(orderCode: string): Promise<Cu
 
   const { data: order, error } = await supabase
     .from("orders")
-    .select("order_code, rider_id, status, dropoff_location, dropoff_lat, dropoff_lng, delivered_at, total, payment_method, payment_status, vendors(name), order_items(item_name, quantity)")
+    .select("id, order_code, rider_id, status, dropoff_location, dropoff_lat, dropoff_lng, delivered_at, total, payment_method, payment_status, vendors(name), order_items(item_name, quantity)")
     .eq("user_id", user.id)
     .eq("order_code", normalizedOrderCode)
     .maybeSingle()
@@ -44,15 +45,15 @@ export async function getCustomerOrderForTracking(orderCode: string): Promise<Cu
   }
   if (!order || !isOrderStatus(order.status)) return { data: null, error: "not_found" }
 
-  // Customers can't read other people's profiles under RLS, so this usually falls back to "Your rider".
+  // Customers can't read other people's profiles under RLS; the database shares only the rider's name and
+  // photo, and only for this customer's own order.
   let riderName: string | null = null
+  let riderAvatar: string | null = null
   if (order.rider_id && (order.status === "assigned" || order.status === "picked_up")) {
-    const { data: rider } = await supabase
-      .from("profiles")
-      .select("full_name")
-      .eq("id", order.rider_id)
-      .maybeSingle()
-    riderName = rider?.full_name?.trim() || null
+    const { data: cards } = await supabase.rpc("order_rider_cards", { p_orders: [order.id] })
+    const card = Array.isArray(cards) ? (cards[0] as { full_name: string | null; avatar_url: string | null } | undefined) : undefined
+    riderName = card?.full_name?.trim() || null
+    riderAvatar = card?.avatar_url ?? null
   }
 
   const vendor = Array.isArray(order.vendors) ? order.vendors[0] : order.vendors
@@ -65,6 +66,7 @@ export async function getCustomerOrderForTracking(orderCode: string): Promise<Cu
       status: order.status,
       riderId: order.rider_id,
       riderName: riderName ?? "Your rider",
+      riderAvatar,
       vendorName: (vendor as { name?: string } | null)?.name ?? null,
       dropoffLocation: order.dropoff_location?.trim() || null,
       dropoff: typeof lat === "number" && typeof lng === "number" ? { lat, lng } : null,

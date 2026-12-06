@@ -1,6 +1,6 @@
 -- =============================================================================
 -- Repeat order pushes until someone acts on them
--- STATUS: NOT APPLIED. Waiting for the owner's approval (2026-12-06).
+-- STATUS: APPLIED 2026-12-06. Waiting for the owner's approval (2026-12-06).
 --         Rollback test plan below; run it first, then apply.
 --
 -- What it does

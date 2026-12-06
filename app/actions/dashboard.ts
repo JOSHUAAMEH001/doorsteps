@@ -66,7 +66,7 @@ export type AdminOrder = {
   vendors: { name: string } | null
 }
 
-export type AdminPerson = { id: string; email: string | null; full_name: string | null; role: Role; vendor_id: string | null; created_at: string | null }
+export type AdminPerson = { id: string; email: string | null; full_name: string | null; role: Role; vendor_id: string | null; created_at: string | null; avatar_url?: string | null; is_online?: boolean | null; online_seen_at?: string | null }
 export type RiderLocationRow = { rider_id: string; lat: number; lng: number; updated_at: string }
 export type VendorRow = { id: string; name: string; category: string; is_active: boolean; rating: number | null; delivery_minutes: number | null; created_at: string }
 
@@ -91,7 +91,7 @@ export async function getAdminWorkspace(): Promise<ActionResult<AdminWorkspace>>
         .select("id, order_code, created_at, customer_name, phone, pickup_location, dropoff_location, status, total, delivery_fee, rider_earning, payment_method, payment_status, payment_reference, paid_at, user_id, rider_id, vendor_id, delivered_at, vendors(name)")
         .order("created_at", { ascending: false })
         .limit(1000),
-      supabase.from("profiles").select("id, email, full_name, role, vendor_id, created_at").order("created_at", { ascending: false }),
+      supabase.from("profiles").select("id, email, full_name, role, vendor_id, created_at, avatar_url, is_online, online_seen_at").order("created_at", { ascending: false }),
       supabase.from("rider_locations").select("rider_id, lat, lng, updated_at"),
       // RLS currently exposes only active vendors; inactive ones need an admin policy (see migration).
       supabase.from("vendors").select("id, name, category, is_active, rating, delivery_minutes, created_at").order("name"),
@@ -212,6 +212,8 @@ export type VendorOrder = {
   rider_id: string | null
   delivered_at: string | null
   order_items: { item_name: string; unit_price: number; quantity: number }[]
+  /** Name and photo of the rider on this order (filled in by getVendorWorkspace). */
+  rider?: { name: string | null; avatarUrl: string | null } | null
 }
 
 export type VendorMenuItem = { id: string; name: string; description: string | null; price: number; image_url: string | null; video_url: string | null; is_available: boolean; category: string | null; stock_quantity: number | null }
@@ -270,12 +272,22 @@ export async function getVendorWorkspace(previewVendorId?: string): Promise<Acti
     const firstError = vendor.error ?? orders.error ?? menu.error
     if (firstError) return fail(EMPTY_VENDOR, firstError, "vendor workspace query failed")
     return {
-      data: { vendor: (vendor.data as VendorRow | null) ?? null, orders: (orders.data ?? []) as VendorOrder[], menu: (menu.data ?? []) as VendorMenuItem[] },
+      data: { vendor: (vendor.data as VendorRow | null) ?? null, orders: await withRiderCards(supabase, (orders.data ?? []) as VendorOrder[]), menu: (menu.data ?? []) as VendorMenuItem[] },
       error: null,
     }
   } catch (error) {
     return fail(EMPTY_VENDOR, error, "vendor workspace crashed")
   }
+}
+
+/** Adds the rider's name and photo to orders that have one (the database only reveals them to people on the order). */
+async function withRiderCards(supabase: Caller["supabase"], orders: VendorOrder[]): Promise<VendorOrder[]> {
+  const ids = orders.filter((o) => o.rider_id).map((o) => o.id)
+  if (!ids.length) return orders
+  const { data, error } = await supabase.rpc("order_rider_cards", { p_orders: ids })
+  if (error || !Array.isArray(data)) return orders // not fatal: orders still show without the photo
+  const byOrder = new Map((data as { order_id: string; full_name: string | null; avatar_url: string | null }[]).map((r) => [r.order_id, { name: r.full_name, avatarUrl: r.avatar_url }]))
+  return orders.map((o) => ({ ...o, rider: byOrder.get(o.id) ?? null }))
 }
 
 /** Vendors can accept (pending → confirmed) or reject (pending → cancelled) new orders only. */
@@ -431,6 +443,7 @@ export type RiderOrder = {
 export type RiderWorkspace = {
   riderId: string | null
   riderName: string | null
+  riderAvatar?: string | null
   orders: RiderOrder[]
   earnings: { day: string; deliveries: number; earnings: number }[]
 }
@@ -455,7 +468,7 @@ export async function getRiderWorkspace(previewRiderId?: string): Promise<Action
       userId = previewRiderId
     }
     const [profile, declines, orders, earnings] = await Promise.all([
-      supabase.from("profiles").select("full_name, email").eq("id", userId).maybeSingle(),
+      supabase.from("profiles").select("full_name, email, avatar_url").eq("id", userId).maybeSingle(),
       supabase.from("order_declines").select("order_id").eq("rider_id", userId),
       supabase
         .from("orders")
@@ -476,6 +489,7 @@ export async function getRiderWorkspace(previewRiderId?: string): Promise<Action
       data: {
         riderId: userId,
         riderName: name,
+        riderAvatar: (profile.data?.avatar_url as string | null) ?? null,
         orders: visible,
         earnings: (earnings.data ?? []).map((row) => ({ day: String(row.day), deliveries: Number(row.deliveries) || 0, earnings: Number(row.earnings) || 0 })),
       },
@@ -548,5 +562,22 @@ export async function adminRecheckOnlinePayment(orderId: string): Promise<Action
     }
   } catch (error) {
     return fail("", error, "recheck payment crashed")
+  }
+}
+
+
+/**
+ * A rider reports online/offline so admins can see it. Called when they flip the switch and about
+ * once a minute while online. Admins can't set it for someone else.
+ */
+export async function setRiderOnline(online: boolean): Promise<ActionResult> {
+  const caller = await requireRole(["rider"])
+  if ("error" in caller) return { data: null, error: caller.error }
+  try {
+    const { error } = await caller.supabase.rpc("rider_set_online", { p_online: online })
+    if (error) return fail(null, error, "rider online status failed")
+    return { data: null, error: null }
+  } catch (error) {
+    return fail(null, error, "rider online status crashed")
   }
 }
