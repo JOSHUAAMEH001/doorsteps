@@ -41,6 +41,7 @@ import { OrderingClosedDialog } from "@/components/app/ordering-closed-dialog"
 import { useForwardAuthLinks } from "@/components/app/auth-link-forwarder"
 import { InstallPrompt } from "@/components/pwa/install-prompt"
 import { InstallEntry } from "@/components/pwa/install-entry"
+import { StaffPushGuard } from "@/components/app/staff-push"
 import { useNotificationLinks, useUnreadNotifications } from "@/lib/use-notifications"
 
 /** Never interrupt sign-in, checkout or an active order with the install prompt. */
@@ -156,7 +157,11 @@ export function AppShell() {
     return (
       <>
         {installPrompt}
-        <div key={screen} className="flex min-h-0 flex-1">{content}</div>
+        {/* Vendors, riders, admins: keep this phone registered; blocked/ask banner on top of the panel. */}
+        <div className="flex min-h-0 flex-1 flex-col">
+          <StaffPushGuard showUi />
+          <div key={screen} className="flex min-h-0 flex-1">{content}</div>
+        </div>
       </>
     )
   }
@@ -164,6 +169,7 @@ export function AppShell() {
   return (
     <>
     {installPrompt}
+    <StaffPushGuard showUi={false} />
     <div className="flex min-h-0 flex-1">
       <OrderingClosedDialog />
       <CartConflictDialog />

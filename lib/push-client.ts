@@ -76,6 +76,16 @@ export async function enablePush(): Promise<{ ok: true } | { ok: false; error: s
   if (permission !== "granted") {
     return { ok: false, error: permission === "denied" ? "Notifications are blocked. Allow them for this site in your browser settings." : "Notifications weren't allowed." }
   }
+  return registerThisDevice()
+}
+
+/**
+ * Registers this device WITHOUT asking anything: only works when permission is already
+ * granted. Re-saves the subscription every time, so a device the server switched off
+ * (too many failures, device limit, an old key) is switched back on.
+ */
+export async function registerThisDevice(): Promise<{ ok: true } | { ok: false; error: string }> {
+  if (!supported() || Notification.permission !== "granted") return { ok: false, error: "Notifications aren't allowed on this device." }
   const key = await getPushPublicKey()
   if (!key) return { ok: false, error: "Notifications aren't switched on yet. Please try again later." }
   const reg = await registration()
@@ -101,6 +111,22 @@ export async function enablePush(): Promise<{ ok: true } | { ok: false; error: s
     console.error("[push] subscribe failed", error)
     return { ok: false, error: "We couldn't turn on notifications on this device. Please try again." }
   }
+}
+
+/** The browser's notification permission, plus the cases where push can't work at all. */
+export type PushPermission = "granted" | "denied" | "default" | "needs-install" | "unsupported"
+export function getPushPermission(): PushPermission {
+  if (!supported()) return isIos() && !isStandalone() ? "needs-install" : "unsupported"
+  return Notification.permission
+}
+
+/** Which "how to fix it" steps fit this phone. */
+export type PushPlatform = "android-app" | "android-browser" | "iphone-app" | "iphone-browser" | "computer"
+export function getPushPlatform(): PushPlatform {
+  const standalone = isStandalone()
+  if (isIos()) return standalone ? "iphone-app" : "iphone-browser"
+  if (/Android/i.test(navigator.userAgent)) return standalone ? "android-app" : "android-browser"
+  return "computer"
 }
 
 /** Stops notifications on this device for the signed-in person. */
