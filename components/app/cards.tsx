@@ -42,6 +42,11 @@ export function VendorCard({ vendor, priority = false }: { vendor: Vendor; prior
     >
       <div className="relative h-36 w-full">
         <CatalogImage name={vendor.name} imageUrl={vendor.image} sizes="(min-width: 1024px) 380px, (min-width: 640px) 50vw, 100vw" priority={priority} />
+        {vendor.comingSoon ? (
+          <div className="absolute inset-0 flex items-end bg-black/60 p-3">
+            <span className="rounded-full bg-white px-3 py-1 text-xs font-extrabold text-foreground">Coming soon</span>
+          </div>
+        ) : null}
         <span
           className={cn(
             "absolute right-3 top-3 rounded-full px-2.5 py-1 text-[11px] font-bold",
@@ -50,7 +55,7 @@ export function VendorCard({ vendor, priority = false }: { vendor: Vendor; prior
               : "bg-foreground/80 text-background",
           )}
         >
-          {vendor.isOpen ? "Open" : "Closed"}
+          {vendor.comingSoon ? "Not open yet" : vendor.isOpen ? "Open" : "Closed"}
         </span>
       </div>
       <div className="p-3.5">
@@ -78,6 +83,11 @@ export function VendorTile({ vendor, priority = false }: { vendor: Vendor; prior
     >
       <div className="relative h-24 w-full">
         <CatalogImage name={vendor.name} imageUrl={vendor.image} sizes="(min-width: 1024px) 160px, 40vw" priority={priority} className="object-cover" fallbackClassName="text-sm" />
+        {vendor.comingSoon ? (
+          <div className="absolute inset-0 flex items-end bg-black/60 p-2">
+            <span className="rounded-full bg-white px-2.5 py-0.5 text-[10px] font-extrabold text-foreground">Coming soon</span>
+          </div>
+        ) : null}
       </div>
       <div className="p-3">
         <h3 className="truncate text-sm font-bold text-foreground">{vendor.name}</h3>

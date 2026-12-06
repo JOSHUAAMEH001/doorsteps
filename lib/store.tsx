@@ -266,9 +266,14 @@ export function AppProvider({ children, initialScreen = "splash", initialParams 
       deliveryMins: vendor.delivery_minutes,
       deliveryFee: null,
       isOpen: vendor.is_active,
+      comingSoon: Boolean((vendor as { coming_soon?: boolean }).coming_soon),
     })),
     [vendorRows],
   )
+  const vendorsRef = useRef(vendors)
+  useLayoutEffect(() => {
+    vendorsRef.current = vendors
+  }, [vendors])
   const orders = useMemo<Order[]>(
     () => orderRows.map((order) => ({
       id: order.order_code,
@@ -436,6 +441,8 @@ export function AppProvider({ children, initialScreen = "splash", initialParams 
       setOrderingNotice(true)
       return "closed"
     }
+    // A store that hasn't started yet can't be ordered from (the database refuses too).
+    if (vendorsRef.current.some((v) => v.id === product.vendorId && v.comingSoon)) return "closed"
     const current = cartRef.current
     // One order goes to one vendor: ask before replacing a cart from another vendor.
     if (current.length > 0 && current[0].product.vendorId !== product.vendorId) {
