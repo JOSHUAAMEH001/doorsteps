@@ -1,6 +1,7 @@
 "use client"
 
 import dynamic from "next/dynamic"
+import { PersonAvatar } from "@/components/person-avatar"
 import { useMemo, useState } from "react"
 import useSWR from "swr"
 import {
@@ -81,6 +82,14 @@ type Section = "overview" | "orders" | "deliveries" | "riders" | "vendors" | "st
 
 /** A rider counts as "live" if their phone shared a location in the last 2 minutes. */
 const LIVE_WINDOW_MS = 2 * 60_000
+const ONLINE_WINDOW_MS = 3 * 60_000
+
+/** "Last seen 5 min ago" from the newest sign of life (status check-in or GPS), or plain "Offline". */
+function lastSeenText(person: AdminPerson, location: { updated_at: string } | undefined, now: number) {
+  const times = [person.online_seen_at, location?.updated_at].filter(Boolean).map((t) => new Date(t as string).getTime())
+  if (!times.length) return "Offline"
+  return `Offline · last seen ${timeAgo(new Date(Math.max(...times)).toISOString(), now)}`
+}
 
 const EMPTY: AdminWorkspace = { orders: [], people: [], locations: [], vendors: [], declines: [] }
 
@@ -223,6 +232,11 @@ function derive(w: AdminWorkspace, now: number) {
   const riders = w.people.filter((p) => p.role === "rider")
   const customers = w.people.filter((p) => p.role === "customer")
   const locationByRider = new Map(w.locations.map((l) => [l.rider_id, l]))
+  // Online = the rider's own switch is on and their phone checked in recently (it checks in about once a minute).
+  const isOnline = (riderId: string) => {
+    const p = w.people.find((x) => x.id === riderId)
+    return Boolean(p?.is_online && p.online_seen_at && now - new Date(p.online_seen_at).getTime() < ONLINE_WINDOW_MS)
+  }
   const isLive = (riderId: string) => {
     const loc = locationByRider.get(riderId)
     return Boolean(loc && now - new Date(loc.updated_at).getTime() < LIVE_WINDOW_MS)
@@ -235,7 +249,7 @@ function derive(w: AdminWorkspace, now: number) {
   const avgDelivery = deliveryMinutes.length ? Math.round(deliveryMinutes.reduce((a, b) => a + b, 0) / deliveryMinutes.length) : null
   const platformFees = sum(delivered, "delivery_fee") - sum(delivered, "rider_earning")
 
-  return { w, people, nameOf, today, live, delivered, todayOrders, deliveredToday, pending, unassigned, active, riders, customers, locationByRider, isLive, sum, avgDelivery, platformFees }
+  return { w, people, nameOf, today, live, delivered, todayOrders, deliveredToday, pending, unassigned, active, riders, customers, locationByRider, isLive, sum, avgDelivery, platformFees, isOnline }
 }
 
 /* ----------------------------------------------------------------------------
@@ -471,7 +485,7 @@ function RiderPicker({ order, d, onAssign }: { order: AdminOrder; d: Derived; on
       <option value="">{d.riders.length === 0 ? "No riders yet" : busy ? "Assigning…" : "Assign rider…"}</option>
       {d.riders.map((r) => {
         const load = d.active.filter((o) => o.rider_id === r.id).length
-        return <option key={r.id} value={r.id}>{d.nameOf(r.id)}{d.isLive(r.id) ? " · live" : ""}{load ? ` · ${load} active` : ""}</option>
+        return <option key={r.id} value={r.id}>{d.nameOf(r.id)}{d.isLive(r.id) || d.isOnline(r.id) ? " · online" : ""}{load ? ` · ${load} active` : ""}</option>
       })}
     </select>
   )
@@ -561,7 +575,7 @@ function RidersSection({ d, now }: { d: Derived; now: number }) {
     <div className="flex flex-col gap-4">
       <StatGrid>
         <StatCard label="Riders" value={String(d.riders.length)} icon={Bike} />
-        <StatCard label="Live now" value={String(d.riders.filter((r) => d.isLive(r.id)).length)} icon={MapPinned} tone="success" />
+        <StatCard label="Online now" value={String(d.riders.filter((r) => d.isOnline(r.id) || d.isLive(r.id)).length)} icon={MapPinned} tone="success" />
         <StatCard label="On a delivery" value={String(new Set(d.active.map((o) => o.rider_id)).size)} icon={Truck} tone="dark" />
         <StatCard label="Rider payouts earned" value={naira(d.sum(d.delivered, "rider_earning"))} hint="70% of delivery fees" icon={Wallet} tone="warning" />
       </StatGrid>
@@ -593,7 +607,7 @@ function RidersSection({ d, now }: { d: Derived; now: number }) {
                         </div>
                       )}
                     </td>
-                    <td className="px-4 py-3.5">{d.isLive(rider.id) ? <Badge tone="success">Live</Badge> : <Badge>{location ? `Last seen ${timeAgo(location.updated_at, now)}` : "Offline"}</Badge>}</td>
+                    <td className="px-4 py-3.5">{d.isLive(rider.id) ? <Badge tone="success">Online · sharing GPS</Badge> : d.isOnline(rider.id) ? <Badge tone="success">Online</Badge> : <Badge>{lastSeenText(rider, location, now)}</Badge>}</td>
                     <td className="px-4 py-3.5 text-sm font-bold tabular-nums">{active}</td>
                     <td className="px-4 py-3.5 text-sm tabular-nums">{delivered}</td>
                     <td className="px-4 py-3.5 text-sm font-bold tabular-nums">{naira(earnings)}</td>
@@ -606,7 +620,7 @@ function RidersSection({ d, now }: { d: Derived; now: number }) {
           </div>
         )}
       </Panel>
-      <p className="text-[11px] text-muted-foreground">&quot;Live&quot; means the rider&apos;s phone shared GPS in the last 2 minutes. A real online/offline shift status needs the profiles.is_online column from the migration.</p>
+      <p className="text-[11px] text-muted-foreground">&quot;Online&quot; means the rider switched online and their phone checked in during the last 3 minutes. &quot;Sharing GPS&quot; means their location updated in the last 2 minutes.</p>
       {passport ? (
         <div className="fixed inset-0 z-[90] flex items-center justify-center p-4">
           <button type="button" aria-label="Close" onClick={() => setPassport(null)} className="absolute inset-0 bg-black/60" />
@@ -630,7 +644,7 @@ function RidersSection({ d, now }: { d: Derived; now: number }) {
 function PersonCell({ person, name }: { person: AdminPerson; name: string }) {
   return (
     <div className="flex items-center gap-3">
-      <span className="flex size-9 shrink-0 items-center justify-center rounded-full bg-brand-soft text-sm font-extrabold text-brand">{(name[0] ?? "?").toUpperCase()}</span>
+      <PersonAvatar url={person.avatar_url} name={name} className="size-9" />
       <div className="min-w-0"><p className="truncate text-sm font-bold text-foreground">{name}</p><p className="truncate text-[11px] text-muted-foreground">{person.email}</p></div>
     </div>
   )

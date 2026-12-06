@@ -21,7 +21,8 @@ import {
   Wallet,
   XCircle,
 } from "lucide-react"
-import { getPreviewTargets, getRiderWorkspace, type RiderOrder, type RiderWorkspace } from "@/app/actions/dashboard"
+import { getPreviewTargets, getRiderWorkspace, setRiderOnline, type RiderOrder, type RiderWorkspace } from "@/app/actions/dashboard"
+import { PersonAvatar } from "@/components/person-avatar"
 import { acceptRiderOrder, declineRiderOrder, updateRiderOrderStatus } from "@/app/actions/roles"
 import { useApp } from "@/lib/store"
 import { cn } from "@/lib/utils"
@@ -131,6 +132,18 @@ export function RiderDashboard({ preview = false }: { preview?: boolean }) {
     if (preview) return
     try { const saved = window.localStorage.getItem(ONLINE_KEY); if (saved !== null) setOnline(saved === "1") } catch { /* storage unavailable */ }
   }, [preview])
+  // Tell DOORS whether this rider is online, so admins see the real status: right away when it changes,
+  // then about once a minute while the app is open. Silent on failure (the next check-in retries).
+  const [saved, setSaved] = useState(false) // wait until the saved choice on this phone has been read
+  useEffect(() => { if (!preview) setSaved(true) }, [preview])
+  useEffect(() => {
+    if (preview || !saved || !workspace.riderId) return
+    const send = () => { if (document.visibilityState === "visible") void setRiderOnline(online).catch(() => undefined) }
+    send()
+    const timer = window.setInterval(send, 60_000)
+    document.addEventListener("visibilitychange", send)
+    return () => { window.clearInterval(timer); document.removeEventListener("visibilitychange", send) }
+  }, [preview, saved, online, workspace.riderId])
   function setOnlineState(next: boolean) {
     if (preview) return
     if (next && needsProfile) { toasts.push("Add your profile photo and passport photograph first.", "error"); return }
@@ -153,6 +166,7 @@ export function RiderDashboard({ preview = false }: { preview?: boolean }) {
       <header className="sticky top-0 z-30 shrink-0 bg-brand text-white">
         <div className="mx-auto flex w-full max-w-2xl items-center gap-3 px-4 py-3">
           <Image src="/brand/doors-mark-white.png" alt="DOORS" width={385} height={279} className="h-7 w-auto shrink-0" />
+          <PersonAvatar url={workspace.riderAvatar} name={workspace.riderName} className="size-9 bg-white/15 text-white" />
           <div className="min-w-0 flex-1">
             <p className="truncate text-sm font-extrabold">{workspace.riderName ?? "Rider"}</p>
             <p className="flex items-center gap-1.5 text-[11px] font-semibold text-white/80">
@@ -452,7 +466,7 @@ function ProfileTab({ workspace, deliveredCount }: { workspace: RiderWorkspace; 
     <>
       <Panel>
         <div className="flex items-center gap-4">
-          <span className="flex size-16 items-center justify-center rounded-full bg-brand text-2xl font-extrabold text-white">{(workspace.riderName?.[0] ?? "R").toUpperCase()}</span>
+          <PersonAvatar url={workspace.riderAvatar} name={workspace.riderName ?? "Rider"} className="size-16 bg-brand text-2xl text-white" />
           <div><p className="text-lg font-extrabold">{workspace.riderName ?? "Rider"}</p><p className="text-sm text-muted-foreground">DOORS rider · {deliveredCount} deliveries</p></div>
         </div>
       </Panel>
