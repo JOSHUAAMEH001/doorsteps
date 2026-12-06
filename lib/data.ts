@@ -20,6 +20,8 @@ export interface Vendor {
   deliveryMins: number | null
   deliveryFee: number | null
   isOpen: boolean
+  /** Real store that has not started yet: shown darkened with "Coming soon"; can't be ordered from. */
+  comingSoon?: boolean
 }
 
 export interface OrderItem {

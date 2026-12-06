@@ -10,7 +10,7 @@ export async function getVendors(category?: string) {
     async () => {
       let query = supabase
         .from('vendors')
-        .select('id, name, category, image_url, rating, delivery_minutes, is_active')
+        .select('id, name, category, image_url, rating, delivery_minutes, is_active, coming_soon')
         .eq('is_active', true)
         .order('name')
       if (category) query = query.eq('category', category)

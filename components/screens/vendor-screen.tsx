@@ -97,10 +97,13 @@ export function VendorScreen() {
               vendor.isOpen ? "bg-success/10 text-success" : "bg-secondary text-muted-foreground",
             )}
           >
-            {vendor.isOpen ? "Open now" : "Closed"}
+            {vendor.comingSoon ? "Coming soon" : vendor.isOpen ? "Open now" : "Closed"}
           </span>
         </div>
 
+        {vendor.comingSoon ? (
+          <p className="mt-4 rounded-2xl bg-foreground px-4 py-3 text-sm font-bold text-background">Coming soon. {vendor.name} hasn&apos;t started taking orders on DOORS yet.</p>
+        ) : null}
         <div className="mt-4 grid grid-cols-3 gap-2">
           <InfoStat icon={Star} label={vendor.rating === null ? "No rating" : String(vendor.rating)} sub="Rating" />
           <InfoStat icon={Clock} label={vendor.deliveryMins === null ? "Not listed" : `${vendor.deliveryMins} min`} sub="Delivery" />
@@ -182,12 +185,14 @@ export function VendorScreen() {
                   </button>
                   <div className="relative h-24 w-24 shrink-0">
                     <CatalogImage name={p.name} imageUrl={p.image} sizes="96px" priority={index === 0} className="rounded-2xl object-cover" fallbackClassName="text-[10px] leading-tight" />
-                    <QuantityControl
-                      name={p.name}
-                      qty={qtyInCart.get(p.id) ?? 0}
-                      onAdd={() => addToCart(p, 1)}
-                      onRemove={() => updateQty(p.id, (qtyInCart.get(p.id) ?? 0) - 1)}
-                    />
+                    {vendor.comingSoon ? null : (
+                      <QuantityControl
+                        name={p.name}
+                        qty={qtyInCart.get(p.id) ?? 0}
+                        onAdd={() => addToCart(p, 1)}
+                        onRemove={() => updateQty(p.id, (qtyInCart.get(p.id) ?? 0) - 1)}
+                      />
+                    )}
                   </div>
                 </div>
               ))}
