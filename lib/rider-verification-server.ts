@@ -37,7 +37,11 @@ export async function statusFor(supabase: Supabase, userId: string): Promise<Rid
   }
   const avatarUrl = (profile.data?.avatar_url as string | null) ?? null
   const passportSubmittedAt = (doc.data?.submitted_at as string | null) ?? null
-  return { available: true, avatarUrl, passportSubmittedAt, complete: Boolean(avatarUrl && passportSubmittedAt) }
+  // The database decides whether photos are required right now (site_settings.rider_photos_required).
+  // Fail open on an error here; the database guard on accepting an order still applies.
+  const gate = await supabase.rpc("rider_profile_complete", { p_rider: userId })
+  const complete = gate.error || typeof gate.data !== "boolean" ? Boolean(avatarUrl && passportSubmittedAt) : gate.data
+  return { available: true, avatarUrl, passportSubmittedAt, complete }
 }
 
 /** Used by acceptRiderOrder: friendly refusal before the database guard does the same. */
