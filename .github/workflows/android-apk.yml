@@ -1,15 +1,28 @@
 name: Build Android APK
 
-# Builds the DOORS Android app (mobile/). Run it from the Actions tab ("Run workflow"),
-# then download the "doors-android-apk" file from the finished run and install it on the phone.
+# Builds the DOORS Android app (mobile/).
+# - Pull requests: build a test APK (artifact "doors-android-apk") to check the change compiles.
+# - Push to main (mobile/ changed) or "Run workflow" on main: build the SIGNED release APK and
+#   publish it to the website (public/downloads/doors.apk + public/app-version.json), which is
+#   what the in-app "Check for updates" and the Android install button use.
+#   Publishing only happens when the signing key secrets exist, because an APK signed with a
+#   different key can't be installed over the previous one.
 on:
   workflow_dispatch:
   pull_request:
     paths: ["mobile/**", ".github/workflows/android-apk.yml"]
+  push:
+    branches: [main]
+    paths: ["mobile/**"]
+
+permissions:
+  contents: write
 
 jobs:
   apk:
     runs-on: ubuntu-latest
+    env:
+      HAS_KEY: ${{ secrets.DOORS_KEYSTORE_B64 != '' && secrets.DOORS_KEYSTORE_PASSWORD != '' }}
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4
@@ -26,13 +39,39 @@ jobs:
         run: |
           npm ci
           npx cap sync android
-      - name: Build debug APK
+      - name: Restore signing key
+        if: env.HAS_KEY == 'true'
+        run: |
+          echo "${{ secrets.DOORS_KEYSTORE_B64 }}" | base64 -d > "$RUNNER_TEMP/doors-release.jks"
+          echo "DOORS_KEYSTORE_PATH=$RUNNER_TEMP/doors-release.jks" >> "$GITHUB_ENV"
+          echo "DOORS_KEYSTORE_PASSWORD=${{ secrets.DOORS_KEYSTORE_PASSWORD }}" >> "$GITHUB_ENV"
+      - name: Build release APK
         working-directory: mobile/android
-        run: ./gradlew assembleDebug --no-daemon
-      - name: Rename
-        run: cp mobile/android/app/build/outputs/apk/debug/app-debug.apk doors-android.apk
+        run: ./gradlew assembleRelease --no-daemon
+      - name: Collect APK
+        run: cp mobile/android/app/build/outputs/apk/release/app-release.apk doors-android.apk
       - uses: actions/upload-artifact@v4
         with:
           name: doors-android-apk
           path: doors-android.apk
           if-no-files-found: error
+      - name: Publish to the website
+        if: env.HAS_KEY == 'true' && github.ref == 'refs/heads/main' && github.event_name != 'pull_request'
+        run: |
+          code=$(grep -oP 'versionCode \K[0-9]+' mobile/android/app/build.gradle)
+          name=$(grep -oP 'versionName "\K[^"]+' mobile/android/app/build.gradle)
+          notes=$(head -n1 mobile/release-notes.txt)
+          mkdir -p public/downloads
+          cp doors-android.apk public/downloads/doors.apk
+          python3 - "$code" "$name" "$notes" <<'PY'
+          import json, sys
+          code, name, notes = sys.argv[1:4]
+          json.dump({"versionCode": int(code), "versionName": name, "apkUrl": "/downloads/doors.apk", "notes": notes}, open("public/app-version.json", "w"), indent=2)
+          PY
+          git config user.name "doors-ci"
+          git config user.email "doors-ci@users.noreply.github.com"
+          git add public/downloads/doors.apk public/app-version.json
+          git diff --cached --quiet && exit 0
+          git commit -m "Publish DOORS Android app $name ($code) [skip ci]"
+          git pull --rebase origin main
+          git push origin HEAD:main
