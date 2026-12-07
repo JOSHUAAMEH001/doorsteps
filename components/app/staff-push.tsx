@@ -4,6 +4,7 @@ import { useCallback, useEffect, useRef, useState } from "react"
 import useSWR from "swr"
 import { BellOff, BellRing, LoaderCircle } from "lucide-react"
 import { getCurrentProfile } from "@/app/actions/roles"
+import { isNativeApp, registerNativePush } from "@/lib/native-push"
 import { enablePush, getPushPermission, getPushPlatform, registerThisDevice, type PushPermission, type PushPlatform } from "@/lib/push-client"
 
 /**
@@ -28,6 +29,8 @@ export function StaffPushGuard({ showUi }: { showUi: boolean }) {
   const { data } = useSWR("current-profile", getCurrentProfile)
   const profile = data?.data
   if (!profile || !STAFF.has(profile.role)) return null
+  // The Android app registers with Firebase instead; browser notification steps don't apply there.
+  if (isNativeApp()) return <NativeGuard key={profile.id} userId={profile.id} />
   // Keyed on the account: a new login on this phone starts fresh and registers again.
   return <Guard key={profile.id} userId={profile.id} showUi={showUi} />
 }
@@ -146,3 +149,20 @@ const STEPS: Record<PushPlatform, string[]> = {
   computer: ["Click the icon left of the web address.", "Set Notifications to Allow.", "Reload DOORS."],
 }
 const UNSUPPORTED = ["Open DOORS in Chrome on Android, or add it to your iPhone Home Screen from Safari.", "Log in and tap Allow notifications."]
+
+/** Android app: register this phone's Firebase token for the signed-in person (every app open and every minute-long refocus). */
+function NativeGuard({ userId }: { userId: string }) {
+  useEffect(() => {
+    let cancelled = false
+    let last = 0
+    const run = () => {
+      if (cancelled || document.visibilityState !== "visible" || Date.now() - last < 60_000) return
+      last = Date.now()
+      void registerNativePush()
+    }
+    run()
+    document.addEventListener("visibilitychange", run)
+    return () => { cancelled = true; document.removeEventListener("visibilitychange", run) }
+  }, [userId])
+  return null
+}

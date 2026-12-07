@@ -1,0 +1,7 @@
+<?xml version='1.0' encoding='utf-8'?>
+<resources>
+    <string name="app_name">DOORS</string>
+    <string name="title_activity_main">DOORS</string>
+    <string name="package_name">ng.com.doorsteps.app</string>
+    <string name="custom_url_scheme">ng.com.doorsteps.app</string>
+</resources>
