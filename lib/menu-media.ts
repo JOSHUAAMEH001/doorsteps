@@ -93,3 +93,18 @@ export async function uploadMenuMedia(file: File, kind: MediaKind, vendorId: str
   }
   return { url: supabase.storage.from(BUCKET).getPublicUrl(path).data.publicUrl }
 }
+
+/** Uploads a photo that already went through the editor (square WebP/JPEG). Returns its public URL or a friendly error. */
+export async function uploadEditedPhoto(photo: Blob, vendorId: string): Promise<{ url: string } | { error: string }> {
+  if (photo.size > 2 * 1024 * 1024) return { error: "That photo is still too large. Zoom out or try another picture." }
+  const ext = photo.type === "image/webp" ? "webp" : "jpg"
+  const path = `vendors/${vendorId}/${crypto.randomUUID()}.${ext}`
+  const supabase = createClient()
+  const { error } = await supabase.storage.from(BUCKET).upload(path, photo, { contentType: ext === "webp" ? "image/webp" : "image/jpeg", cacheControl: "31536000", upsert: false })
+  if (error) {
+    console.error("[menu-media] edited upload failed", error)
+    if (/row-level security|unauthorized|not allowed|403/i.test(error.message)) return { error: "Uploads aren't switched on for your store yet. Contact DOORS support." }
+    return { error: "Upload failed. Check your connection and try again." }
+  }
+  return { url: supabase.storage.from(BUCKET).getPublicUrl(path).data.publicUrl }
+}
