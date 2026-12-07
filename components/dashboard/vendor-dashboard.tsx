@@ -41,7 +41,8 @@ import { useApp } from "@/lib/store"
 import { OrderAlarmBanner, useOrderAlarm } from "@/components/dashboard/order-alerts"
 import { CatalogImage } from "@/components/app/catalog-image"
 import { PersonAvatar } from "@/components/person-avatar"
-import { MAX_VIDEO_MB, MAX_VIDEO_SECONDS, uploadMenuMedia, type MediaKind } from "@/lib/menu-media"
+import { MAX_VIDEO_MB, MAX_VIDEO_SECONDS, uploadEditedPhoto, uploadMenuMedia, type MediaKind } from "@/lib/menu-media"
+import { ImageEditor } from "@/components/dashboard/image-editor"
 import { SuggestionPicker, BusinessCategoriesCard, ProductCategorySelect } from "@/components/dashboard/vendor-catalog-ui"
 import { AdminPreviewBar, DashboardShell, type NavItem, type ShellNotice } from "@/components/dashboard/shell"
 import {
@@ -512,10 +513,36 @@ function MenuItemEditor({ item, vendorId, categories, onClose, onSaved, onError 
   })
   const [busy, setBusy] = useState(false)
   const [uploading, setUploading] = useState<MediaKind | null>(null)
+  const [editingPhoto, setEditingPhoto] = useState<Blob | null>(null)
+
+  async function uploadEdited(photo: Blob) {
+    setEditingPhoto(null)
+    if (!vendorId) { onError("Your account isn't linked to a store yet."); return }
+    setUploading("photo")
+    const result = await uploadEditedPhoto(photo, vendorId)
+    setUploading(null)
+    if ("error" in result) onError(result.error)
+    else setForm((f) => ({ ...f, image_url: result.url }))
+  }
+
+  async function adjustCurrent() {
+    try {
+      const res = await fetch(form.image_url, { cache: "force-cache" })
+      if (!res.ok) throw new Error(String(res.status))
+      setEditingPhoto(await res.blob())
+    } catch {
+      onError("Couldn't open the current photo. Choose a new one instead.")
+    }
+  }
 
   async function pick(kind: MediaKind, file: File | undefined) {
     if (!file) return
     if (!vendorId) { onError("Your account isn't linked to a store yet."); return }
+    if (kind === "photo" && file.type.startsWith("image/") && file.type !== "image/gif") {
+      if (file.size > 15 * 1024 * 1024) { onError("That photo is too large (max 15 MB)."); return }
+      setEditingPhoto(file)
+      return
+    }
     setUploading(kind)
     const result = await uploadMenuMedia(file, kind, vendorId)
     setUploading(null)
@@ -586,6 +613,7 @@ function MenuItemEditor({ item, vendorId, categories, onClose, onSaved, onError 
               disabled={uploading !== null}
               onPick={(file) => void pick("photo", file)}
               onRemove={() => setForm((f) => ({ ...f, image_url: "" }))}
+              onAdjust={() => void adjustCurrent()}
             />
             <MediaPicker
               kind="video"
@@ -608,12 +636,13 @@ function MenuItemEditor({ item, vendorId, categories, onClose, onSaved, onError 
           <ActionButton type="submit" busy={busy} disabled={uploading !== null} className="flex-1">{uploading ? "Uploading…" : item ? "Save changes" : "Add to menu"}</ActionButton>
         </div>
       </form>
+      {editingPhoto ? <ImageEditor source={editingPhoto} onCancel={() => setEditingPhoto(null)} onDone={(b) => void uploadEdited(b)} /> : null}
     </div>
   )
 }
 
 /** Tap-to-upload tile. On phones the picker offers the camera or the gallery. */
-function MediaPicker({ kind, name, url, uploading, disabled, onPick, onRemove }: { kind: MediaKind; name: string; url: string; uploading: boolean; disabled: boolean; onPick: (file: File | undefined) => void; onRemove: () => void }) {
+function MediaPicker({ kind, name, url, uploading, disabled, onPick, onRemove, onAdjust }: { kind: MediaKind; name: string; url: string; uploading: boolean; disabled: boolean; onPick: (file: File | undefined) => void; onRemove: () => void; onAdjust?: () => void }) {
   const inputRef = useRef<HTMLInputElement>(null)
   const label = kind === "photo" ? "Photo" : "Video (optional)"
   const Icon = kind === "photo" ? Camera : Film
@@ -642,7 +671,8 @@ function MediaPicker({ kind, name, url, uploading, disabled, onPick, onRemove }:
       </div>
       {url ? (
         <div className="mt-1.5 flex gap-3 text-xs font-bold">
-          <button type="button" disabled={disabled} onClick={() => inputRef.current?.click()} className="text-brand hover:underline disabled:opacity-50">Change</button>
+          {kind === "photo" && onAdjust ? <button type="button" disabled={disabled} onClick={onAdjust} className="text-brand hover:underline disabled:opacity-50">Edit</button> : null}
+          <button type="button" disabled={disabled} onClick={() => inputRef.current?.click()} className="text-brand hover:underline disabled:opacity-50">Replace</button>
           <button type="button" disabled={disabled} onClick={onRemove} className="text-muted-foreground hover:underline disabled:opacity-50">Remove</button>
         </div>
       ) : null}
