@@ -3,6 +3,7 @@ package ng.com.doorsteps.app;
 import android.Manifest;
 import android.app.NotificationChannel;
 import android.app.NotificationManager;
+import android.content.Intent;
 import android.content.pm.PackageManager;
 import android.media.AudioAttributes;
 import android.net.Uri;
@@ -27,8 +28,24 @@ public class MainActivity extends BridgeActivity {
     protected void onCreate(Bundle savedInstanceState) {
         super.onCreate(savedInstanceState);
         keepContentOutOfSystemBars();
+        openDownloadsOutsideTheApp();
         createOrdersChannel();
         askForNotificationPermission();
+    }
+
+    /**
+     * The app update is an .apk the website links to. A WebView can't download files by itself, so
+     * hand any download to the phone's browser/download manager, which then offers to install it.
+     */
+    private void openDownloadsOutsideTheApp() {
+        if (getBridge() == null || getBridge().getWebView() == null) return;
+        getBridge().getWebView().setDownloadListener((url, userAgent, contentDisposition, mimeType, contentLength) -> {
+            try {
+                startActivity(new Intent(Intent.ACTION_VIEW, Uri.parse(url)).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK));
+            } catch (Exception ignored) {
+                // No app can open it: nothing to do.
+            }
+        });
     }
 
     /**

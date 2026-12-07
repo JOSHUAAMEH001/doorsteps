@@ -11,7 +11,8 @@
     ]
   },
   "android": {
-    "allowMixedContent": false
+    "allowMixedContent": false,
+    "appendUserAgent": "DOORSApp/2 (1.1)"
   },
   "plugins": {
     "PushNotifications": {
