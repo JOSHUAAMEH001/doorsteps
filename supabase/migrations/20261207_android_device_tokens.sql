@@ -1,4 +1,4 @@
--- NOT APPLIED (written 2026-12-07). Phone tokens for the Android app's Firebase (FCM) alarms.
+-- APPLIED 2026-12-07 (rollback-tested first). Phone tokens for the Android app's Firebase (FCM) alarms.
 -- Additive only. Down: drop function remove_device_token, save_device_token; drop table device_tokens.
 create table if not exists public.device_tokens (
   id uuid primary key default gen_random_uuid(),
