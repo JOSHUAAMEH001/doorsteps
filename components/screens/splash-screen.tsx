@@ -2,6 +2,7 @@
 
 import { useEffect, useState } from "react"
 import { BrandLogo } from "@/components/brand/logo"
+import { isNativeApp } from "@/lib/native-push"
 import { landingScreen, useApp } from "@/lib/store"
 
 export function SplashScreen() {
@@ -9,7 +10,8 @@ export function SplashScreen() {
   const [timeUp, setTimeUp] = useState(false)
 
   useEffect(() => {
-    const t = setTimeout(() => setTimeUp(true), 2400)
+    // The phone app already showed a branded launch screen, so it doesn't wait as long.
+    const t = setTimeout(() => setTimeUp(true), isNativeApp() ? 600 : 2400)
     return () => clearTimeout(t)
   }, [])
 
@@ -20,7 +22,7 @@ export function SplashScreen() {
   }, [timeUp, authChecked, isSignedIn, role, cart.length, navigate])
 
   return (
-    <div className="relative flex h-full flex-col items-center justify-center bg-brand px-8 text-center">
+    <div className="relative flex h-full min-h-dvh flex-1 flex-col items-center justify-center bg-brand px-8 text-center" style={{ minHeight: "100vh" }}>
       <h1 className="m-0">
         <BrandLogo tone="white" priority className="h-auto w-[min(72vw,300px)]" />
       </h1>

@@ -1,0 +1,5 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- DOORS brand red: shown from the first frame so the app never opens on a black screen. -->
+    <color name="doorsRed">#D71920</color>
+</resources>
