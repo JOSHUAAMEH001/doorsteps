@@ -35,13 +35,17 @@ const json = (body: unknown, status = 200) =>
 type ServiceAccount = { project_id: string; client_email: string; private_key: string }
 type DeviceToken = { id: string; user_id: string; token: string }
 
+// Reported in the response so a missing or broken secret is visible without reading logs.
+let fcmStatus: "off-no-secret" | "off-bad-secret" | "on" = "off-no-secret"
+
 function loadServiceAccount(): ServiceAccount | null {
   const raw = Deno.env.get("FIREBASE_SERVICE_ACCOUNT")
-  if (!raw) return null
+  if (!raw) { fcmStatus = "off-no-secret"; return null }
   try {
     const parsed = JSON.parse(raw)
-    if (parsed.project_id && parsed.client_email && parsed.private_key) return parsed as ServiceAccount
+    if (parsed.project_id && parsed.client_email && parsed.private_key) { fcmStatus = "on"; return parsed as ServiceAccount }
   } catch { /* fall through */ }
+  fcmStatus = "off-bad-secret"
   console.error("[send-push] FIREBASE_SERVICE_ACCOUNT is set but is not valid service account JSON")
   return null
 }
@@ -227,7 +231,7 @@ Deno.serve(async (req) => {
     // Temporary failures are tried again on the next run (at most 3 attempts, within a day).
     if (retry.length) await db.from("notifications").update({ pushed_at: null }).in("id", retry)
 
-    return json({ ok: true, sent, removed, failed, noDevice })
+    return json({ ok: true, sent, removed, failed, noDevice, fcm: fcmStatus })
   } catch (error) {
     console.error("[send-push] crashed", error)
     return json({ ok: false, error: "failed" }, 500)
