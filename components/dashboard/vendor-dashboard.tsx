@@ -42,6 +42,7 @@ import { OrderAlarmBanner, useOrderAlarm } from "@/components/dashboard/order-al
 import { CatalogImage } from "@/components/app/catalog-image"
 import { PersonAvatar } from "@/components/person-avatar"
 import { MAX_VIDEO_MB, MAX_VIDEO_SECONDS, uploadMenuMedia, type MediaKind } from "@/lib/menu-media"
+import { SuggestionPicker, BusinessCategoriesCard, ProductCategorySelect } from "@/components/dashboard/vendor-catalog-ui"
 import { AdminPreviewBar, DashboardShell, type NavItem, type ShellNotice } from "@/components/dashboard/shell"
 import {
   ActionButton,
@@ -179,7 +180,7 @@ export function VendorDashboard({ preview = false }: { preview?: boolean }) {
           {section === "overview" ? <Overview orders={orders} groups={groups} go={(b) => { setBoard(b); setSection("orders") }} /> : null}
           {section === "menu" ? <MenuSection workspace={workspace} readOnly={preview} onChanged={() => mutate()} notify={(m, tone) => toasts.push(m, tone)} /> : null}
           {section === "earnings" ? <EarningsSection orders={orders} /> : null}
-          {section === "store" ? <StoreSection workspace={workspace} /> : null}
+          {section === "store" ? <StoreSection workspace={workspace} notify={(m, tone) => toasts.push(m, tone)} /> : null}
           {section === "reviews" ? <NeedsSetup title="Customer reviews" body="Soon customers will be able to rate their order after delivery. Their reviews and your average rating will show up here." items={["Star rating and comment for each delivered order", "Reply to your customers", "See how your rating changes over time"]} /> : null}
           {section === "support" ? <SupportSection /> : null}
         </>
@@ -397,6 +398,7 @@ function MenuSection({ workspace, readOnly, onChanged, notify }: { workspace: Ve
   const [query, setQuery] = useState("")
   const [editing, setEditing] = useState<VendorMenuItem | "new" | null>(null)
   const [toggling, setToggling] = useState<string | null>(null)
+  const [library, setLibrary] = useState(false)
   const q = query.trim().toLowerCase()
   const items = workspace.menu.filter((m) => !q || m.name.toLowerCase().includes(q) || m.category?.toLowerCase().includes(q))
   const byCategory = new Map<string, typeof items>()
@@ -419,6 +421,7 @@ function MenuSection({ workspace, readOnly, onChanged, notify }: { workspace: Ve
         <p className="text-sm text-muted-foreground"><span className="font-bold text-foreground">{live}</span> of {workspace.menu.length} items available</p>
         <div className="flex gap-2">
           <SearchInput value={query} onChange={setQuery} placeholder="Search menu…" className="min-w-0 flex-1 sm:w-72" />
+          {!readOnly ? <ActionButton variant="secondary" onClick={() => setLibrary(true)}>From library</ActionButton> : null}
           {!readOnly ? <ActionButton onClick={() => setEditing("new")}><Plus aria-hidden="true" className="size-4" />Add item</ActionButton> : null}
         </div>
       </div>
@@ -446,7 +449,7 @@ function MenuSection({ workspace, readOnly, onChanged, notify }: { workspace: Ve
                   </div>
                   <div className="flex shrink-0 flex-col items-end gap-2">
                     {readOnly ? (
-                      <Badge tone={item.is_available ? "success" : "neutral"}>{item.is_available ? "Available" : "Sold out"}</Badge>
+                      <Badge tone={item.is_available ? "success" : "neutral"}>{item.is_available ? "Available" : Number(item.price) <= 0 ? "Draft" : "Sold out"}</Badge>
                     ) : (
                       <>
                         <button
@@ -458,7 +461,7 @@ function MenuSection({ workspace, readOnly, onChanged, notify }: { workspace: Ve
                           onClick={() => void toggle(item)}
                           className="disabled:opacity-50"
                         >
-                          <Badge tone={item.is_available ? "success" : "neutral"}>{toggling === item.id ? "Saving…" : item.is_available ? "Available" : "Sold out"}</Badge>
+                          <Badge tone={item.is_available ? "success" : "neutral"}>{toggling === item.id ? "Saving…" : item.is_available ? "Available" : Number(item.price) <= 0 ? "Draft · set price" : "Sold out"}</Badge>
                         </button>
                         <button type="button" onClick={() => setEditing(item)} className="inline-flex items-center gap-1 text-xs font-bold text-brand hover:underline">
                           <Pencil aria-hidden="true" className="size-3" />Edit
@@ -473,6 +476,14 @@ function MenuSection({ workspace, readOnly, onChanged, notify }: { workspace: Ve
         ))
       )}
       {!readOnly ? <p className="text-[11px] text-muted-foreground">Tap a status to switch an item between Available and Sold out. Sold-out items stay on your list but customers can't order them.</p> : null}
+      {library ? (
+        <SuggestionPicker
+          existingNames={workspace.menu.map((m) => m.name)}
+          onClose={() => setLibrary(false)}
+          onAdded={async (message) => { notify(message); setLibrary(false); await onChanged() }}
+          onError={(message) => notify(message, "error")}
+        />
+      ) : null}
       {editing ? (
         <MenuItemEditor
           item={editing === "new" ? null : editing}
@@ -493,6 +504,7 @@ function MenuItemEditor({ item, vendorId, categories, onClose, onSaved, onError 
     description: item?.description ?? "",
     price: item ? String(item.price) : "",
     category: item?.category ?? "",
+    category_id: item?.category_id ?? "",
     image_url: item?.image_url ?? "",
     video_url: item?.video_url ?? "",
     stock_quantity: item?.stock_quantity !== null && item?.stock_quantity !== undefined ? String(item.stock_quantity) : "",
@@ -526,6 +538,7 @@ function MenuItemEditor({ item, vendorId, categories, onClose, onSaved, onError 
       description: form.description || null,
       price: Number(form.price),
       category: form.category || null,
+      category_id: form.category_id || null,
       image_url: form.image_url || null,
       video_url: form.video_url || null,
       stock_quantity: form.stock_quantity === "" ? null : Number(form.stock_quantity),
@@ -562,6 +575,7 @@ function MenuItemEditor({ item, vendorId, categories, onClose, onSaved, onError 
             <label className={labelClass}>Stock (optional)<input type="number" inputMode="numeric" min={0} step={1} value={form.stock_quantity} onChange={set("stock_quantity")} placeholder="Not tracked" className={inputClass} /></label>
           </div>
           <label className={labelClass}>Category<input list="menu-categories" maxLength={40} value={form.category} onChange={set("category")} className={inputClass} /></label>
+          <ProductCategorySelect value={form.category_id} onChange={(id, name) => setForm((f) => ({ ...f, category_id: id, category: id ? name : f.category }))} className={inputClass} />
           <datalist id="menu-categories">{categories.map((c) => <option key={c} value={c} />)}</datalist>
           <div className="grid grid-cols-2 gap-3">
             <MediaPicker
@@ -645,7 +659,7 @@ function MediaPicker({ kind, name, url, uploading, disabled, onPick, onRemove }:
   )
 }
 
-function StoreSection({ workspace }: { workspace: VendorWorkspace }) {
+function StoreSection({ workspace, notify }: { workspace: VendorWorkspace; notify: (message: string, tone?: "error") => void }) {
   const v = workspace.vendor
   return (
     <div className="flex flex-col gap-5">
@@ -661,6 +675,7 @@ function StoreSection({ workspace }: { workspace: VendorWorkspace }) {
           </dl>
         )}
       </Panel>
+      {v ? <BusinessCategoriesCard notify={notify} /> : null}
       <div className="grid gap-5 lg:grid-cols-2">
         <NeedsSetup title="Open / close your store" body="Soon you'll be able to close your store with one tap when you're busy or out of stock. Customers will see “Closed” and can come back later. For now, message DOORS support and we'll do it for you." />
         <NeedsSetup title="Opening hours" body="Soon you'll be able to set your hours for each day. Customers will see when you open next, and orders will pause automatically when you're closed." />

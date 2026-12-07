@@ -216,7 +216,7 @@ export type VendorOrder = {
   rider?: { name: string | null; avatarUrl: string | null } | null
 }
 
-export type VendorMenuItem = { id: string; name: string; description: string | null; price: number; image_url: string | null; video_url: string | null; is_available: boolean; category: string | null; stock_quantity: number | null }
+export type VendorMenuItem = { id: string; name: string; description: string | null; price: number; image_url: string | null; video_url: string | null; is_available: boolean; category: string | null; category_id: string | null; stock_quantity: number | null }
 
 export type VendorWorkspace = {
   vendor: VendorRow | null
@@ -226,7 +226,7 @@ export type VendorWorkspace = {
 
 const EMPTY_VENDOR: VendorWorkspace = { vendor: null, orders: [], menu: [] }
 
-const MENU_COLUMNS = "id, name, description, price, image_url, is_available, category, stock_quantity"
+const MENU_COLUMNS = "id, name, description, price, image_url, is_available, category, category_id, stock_quantity"
 
 /** Postgres "undefined column": the video_url migration hasn't been applied yet. */
 function isMissingColumn(error: { code?: string } | null | undefined) {
@@ -317,6 +317,7 @@ export type MenuItemInput = {
   description: string | null
   price: number
   category: string | null
+  category_id?: string | null
   image_url: string | null
   video_url: string | null
   stock_quantity: number | null
@@ -343,6 +344,9 @@ function cleanMenuInput(input: MenuItemInput, vendorId: string, current: { image
   if (name.length < 2 || name.length > 80) return { error: "Name must be 2–80 characters." }
   const price = Number(input.price)
   if (!Number.isFinite(price) || price < 0 || price > 1_000_000) return { error: "Enter a valid price." }
+  if (input.is_available && price <= 0) return { error: "Set a price above ₦0 before making this item available." }
+  const category_id = input.category_id ? String(input.category_id) : null
+  if (category_id && !/^[0-9a-f-]{36}$/i.test(category_id)) return { error: "Pick a valid category." }
   const description = String(input.description ?? "").trim().slice(0, 300) || null
   const category = String(input.category ?? "").trim().slice(0, 40) || null
   const image = checkMedia(input.image_url, "Photo", vendorId, current.image_url)
@@ -356,7 +360,7 @@ function cleanMenuInput(input: MenuItemInput, vendorId: string, current: { image
     stock_quantity = Number(input.stock_quantity)
     if (!Number.isInteger(stock_quantity) || stock_quantity < 0) return { error: "Stock must be a whole number, 0 or more." }
   }
-  return { name, description, price: Math.round(price * 100) / 100, category, image_url, video_url, stock_quantity, is_available: Boolean(input.is_available) }
+  return { name, description, price: Math.round(price * 100) / 100, category, category_id, image_url, video_url, stock_quantity, is_available: Boolean(input.is_available) }
 }
 
 /** Vendors create or edit items on their own menu. RLS also limits this to their store. */
@@ -399,6 +403,10 @@ export async function vendorSetItemAvailability(itemId: string, isAvailable: boo
   if ("error" in caller) return { data: null, error: caller.error }
   if (!caller.vendorId) return { data: null, error: "Your account isn't linked to a store yet." }
   try {
+    if (isAvailable) {
+      const { data: row } = await caller.supabase.from("menu_items").select("price").eq("id", itemId).eq("vendor_id", caller.vendorId).maybeSingle()
+      if (row && Number(row.price) <= 0) return { data: null, error: "Set a price above ₦0 first, then make it available." }
+    }
     const { data, error } = await caller.supabase
       .from("menu_items")
       .update({ is_available: isAvailable })
