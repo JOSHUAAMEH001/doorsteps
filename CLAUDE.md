@@ -167,5 +167,6 @@ Data safety → security → authentication → DB integrity → existing functi
 - 2026-11-29 `push_text_no_addresses` (owner approved; rollback-tested before, verified after). PR #45.
   - `notify_order_event`: the two rider messages no longer contain the customer's address.
   - The 2 older notifications that contain an address were left as they are.
+- 2026-12-07 data cleanup (owner: "APPROVED"): deleted the 13 inactive demo vendors and their 130 demo menu items (no orders, profiles or category links referenced them). Left: 6 real vendors, 48 items, 19 orders untouched. Not reversible.
 - Tooling note: the Supabase MCP connector asks for a confirmation this editor can't show whenever SQL contains DROP / DELETE FROM / TRUNCATE (even inside function bodies), so those calls are auto-declined. Write additive SQL (`create or replace trigger`, no `drop ... if exists`), or ask the owner to run the statement themselves.
 - Bank transfer account (owner-confirmed): Moniepoint · 3001422614 · Doorsteps Campus Logistics Limited (`lib/payment-details.ts`). Admins confirm transfers in Admin → Payments.
