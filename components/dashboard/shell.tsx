@@ -117,7 +117,7 @@ export function DashboardShell<T extends string>({
       ) : null}
 
       <div className="flex min-h-0 min-w-0 flex-1 flex-col">
-        <header className="sticky top-0 z-30 flex shrink-0 items-center gap-3 border-b border-border bg-background/95 px-4 py-3 backdrop-blur sm:px-6 lg:px-8 lg:py-4">
+        <header className="sticky top-0 z-30 flex shrink-0 items-center gap-3 border-b border-border bg-background/95 px-4 py-3 sm:px-6 lg:px-8 lg:py-4">
           <button type="button" aria-label="Open menu" onClick={() => setDrawerOpen(true)} className="flex size-10 shrink-0 items-center justify-center rounded-xl border border-border text-foreground lg:hidden">
             <Menu aria-hidden="true" className="size-5" />
           </button>

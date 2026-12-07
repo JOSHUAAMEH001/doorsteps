@@ -25,7 +25,7 @@ export function ScreenHeader({
         "sticky top-0 z-30 flex items-center gap-3 px-4 py-3.5",
         transparent
           ? "bg-transparent"
-          : "border-b border-border bg-background/95 backdrop-blur",
+          : "border-b border-border bg-background/95",
       )}
     >
       {(canGoBack || onBack) && (

@@ -309,7 +309,7 @@ function DesktopSearchBar() {
   }
 
   return (
-    <header className="sticky top-0 z-30 hidden h-[76px] shrink-0 items-center border-b border-border bg-background/95 px-8 backdrop-blur lg:flex">
+    <header className="sticky top-0 z-30 hidden h-[76px] shrink-0 items-center border-b border-border bg-background/95 px-8 lg:flex">
       <form onSubmit={handleSubmit} role="search" className="mx-auto flex w-full max-w-[1280px] items-center">
         <label className="flex h-11 w-full max-w-xl items-center gap-3 rounded-xl border border-border bg-secondary/70 px-4 text-muted-foreground focus-within:border-brand">
           <Search aria-hidden="true" className="size-4 shrink-0" />

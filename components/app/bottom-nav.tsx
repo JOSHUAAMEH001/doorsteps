@@ -17,7 +17,7 @@ export function BottomNav() {
   const { screen, navigate, cartCount } = useApp()
   const unread = useUnreadNotifications()
   return (
-    <nav className="sticky bottom-0 z-30 border-t border-border bg-background/95 px-2 pb-[env(safe-area-inset-bottom)] backdrop-blur lg:hidden">
+    <nav className="sticky bottom-0 z-30 border-t border-border bg-background/95 px-2 pb-[env(safe-area-inset-bottom)] lg:hidden">
       <div className="flex items-stretch justify-between">
         {items.map((item) => {
           const active = tabForScreen(screen) === item.screen
