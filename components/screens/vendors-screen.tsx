@@ -3,7 +3,7 @@
 import { Search, SlidersHorizontal, X } from "lucide-react"
 import { useEffect, useMemo, useState } from "react"
 import useSWR from "swr"
-import { getVendors } from "@/app/actions/catalog"
+import { getCategoryBrowse, getVendors } from "@/app/actions/catalog"
 import { ScreenHeader, Pill } from "@/components/app/ui"
 import { VendorCard, VendorCardSkeleton } from "@/components/app/cards"
 import { categories, type CategoryId, type Vendor } from "@/lib/data"
@@ -19,13 +19,28 @@ const sortOptions: { key: SortKey; label: string }[] = [
 
 export function VendorsScreen() {
   const { params } = useApp()
-  const initial = (params.category as CategoryId) || "food"
-  const [category, setCategory] = useState<CategoryId>(initial)
-  const databaseCategory = category === "food" ? "Food" : category === "groceries" ? "Groceries" : undefined
+  const initial = (params.category as string) || "food"
+  const [category, setCategory] = useState<string>(initial)
+  const [subCategory, setSubCategory] = useState<string | null>(null)
   const { data: vendorRows = [], isLoading: vendorsLoading, error: vendorsError } = useSWR(
-    ["vendors-by-category", databaseCategory ?? "all"],
-    () => getVendors(databaseCategory),
+    ["vendors-by-category", "all"],
+    () => getVendors(),
   )
+  const { data: browse = [] } = useSWR("category-browse", () => getCategoryBrowse(), { revalidateOnFocus: false })
+  const mainCats = useMemo(() => browse.filter((c) => !c.parentId), [browse])
+  // Tabs: every main category from the database, then the services that aren't product categories.
+  // Food and Groceries keep their original keys so links into this screen still work.
+  const tabs = useMemo(() => {
+    if (mainCats.length === 0) return categories.map((c) => ({ key: c.id as string, label: c.label, description: c.description, dbId: null as string | null }))
+    const fromDb = mainCats.map((c) => {
+      const lower = c.name.toLowerCase()
+      return { key: lower === "food" || lower === "groceries" ? lower : `db:${c.id}`, label: c.name, description: `${c.name} stores`, dbId: c.id as string | null }
+    })
+    const services = categories.filter((c) => c.id === "errands" || c.id === "waybill").map((c) => ({ key: c.id as string, label: c.label, description: c.description, dbId: null as string | null }))
+    return [...fromDb, ...services]
+  }, [mainCats])
+  const activeTab = tabs.find((t) => t.key === category) ?? tabs[0]
+  const subCats = useMemo(() => (activeTab?.dbId ? browse.filter((c) => c.parentId === activeTab.dbId) : []), [browse, activeTab])
   const vendors = useMemo<Vendor[]>(() => vendorRows.map((vendor) => ({
     id: vendor.id,
     name: vendor.name,
@@ -42,10 +57,17 @@ export function VendorsScreen() {
     setQuery(params.searchQuery ?? "")
   }, [params.searchQuery])
   const [showFilter, setShowFilter] = useState(false)
-  const activeCategory = categories.find((item) => item.id === category)
+  const activeCategory = activeTab
 
   const list = useMemo(() => {
-    let items = vendors.filter((vendor) => vendor.category === category)
+    const dbCat = activeTab?.dbId ? mainCats.find((c) => c.id === activeTab.dbId) : undefined
+    const sub = subCategory ? browse.find((c) => c.id === subCategory) : undefined
+    let items = vendors.filter((vendor) => {
+      const legacyMatch = vendor.category === activeTab?.label.toLowerCase() || vendor.category === category
+      const linked = dbCat ? dbCat.vendorIds.includes(vendor.id) : false
+      if (!(legacyMatch || linked)) return false
+      return sub ? sub.vendorIds.includes(vendor.id) : true
+    })
     const search = query.trim().toLowerCase()
     if (search) {
       items = items.filter((vendor) =>
@@ -57,7 +79,7 @@ export function VendorsScreen() {
       if (sort === "delivery") return (a.deliveryMins ?? Infinity) - (b.deliveryMins ?? Infinity)
       return a.name.localeCompare(b.name)
     })
-  }, [category, query, sort, vendors])
+  }, [activeTab, category, subCategory, browse, mainCats, query, sort, vendors])
 
   return (
     <div className="pb-8">
@@ -69,7 +91,7 @@ export function VendorsScreen() {
             <input
               value={query}
               onChange={(event) => setQuery(event.target.value)}
-              placeholder={`Search ${activeCategory?.label.toLowerCase()}...`}
+              placeholder={`Search ${(activeCategory?.label ?? "stores").toLowerCase()}...`}
               className="w-full bg-transparent text-sm outline-none placeholder:text-muted-foreground"
             />
           </div>
@@ -83,12 +105,20 @@ export function VendorsScreen() {
           </button>
         </div>
         <div className="no-scrollbar flex gap-2 overflow-x-auto">
-          {categories.map((item) => (
-            <Pill key={item.id} active={item.id === category} onClick={() => setCategory(item.id)}>
+          {tabs.map((item) => (
+            <Pill key={item.key} active={item.key === activeTab?.key} onClick={() => { setCategory(item.key); setSubCategory(null) }}>
               {item.label}
             </Pill>
           ))}
         </div>
+        {subCats.length > 0 ? (
+          <div className="no-scrollbar flex gap-2 overflow-x-auto">
+            <Pill active={subCategory === null} onClick={() => setSubCategory(null)}>All</Pill>
+            {subCats.map((item) => (
+              <Pill key={item.id} active={subCategory === item.id} onClick={() => setSubCategory(item.id)}>{item.name}</Pill>
+            ))}
+          </div>
+        ) : null}
         {showFilter ? (
           <div className="rounded-2xl border border-border bg-card p-3">
             <p className="mb-2 text-xs font-bold text-foreground">Sort by</p>
@@ -114,7 +144,7 @@ export function VendorsScreen() {
           <div className="flex flex-col items-center gap-2 py-16 text-center">
             <X className="h-8 w-8 text-muted-foreground" />
             <p className="text-sm font-semibold text-foreground">No vendors yet</p>
-            <p className="text-xs text-muted-foreground">There are no active vendors in this category.</p>
+            <p className="text-xs text-muted-foreground">{subCategory ? "No store has products in this section yet." : "There are no active vendors in this category."}</p>
           </div>
         ) : null}
       </div>

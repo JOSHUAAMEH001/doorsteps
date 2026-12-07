@@ -76,3 +76,37 @@ export async function getMyOrders() {
   if (error) throw new Error(error.message)
   return data ?? []
 }
+
+export type BrowseCategory = { id: string; name: string; parentId: string | null; vendorIds: string[] }
+
+/**
+ * Categories for the customer category bar. A main category lists every store linked to it
+ * (one store can sit in several); a subcategory lists the stores with an available product in it.
+ * Returns an empty list on any failure so the app falls back to its fixed categories.
+ */
+export async function getCategoryBrowse(): Promise<BrowseCategory[]> {
+  const supabase = await createClient()
+  const [cats, links, items] = await Promise.all([
+    supabase.from('categories').select('id, name, parent_id').eq('is_active', true).order('sort_order').order('name'),
+    supabase.from('vendor_categories').select('vendor_id, category_id').limit(2000),
+    supabase.from('menu_items').select('vendor_id, category_id').eq('is_available', true).not('category_id', 'is', null).limit(5000),
+  ])
+  if (cats.error || links.error || items.error) {
+    console.error('[catalog] category browse failed', cats.error ?? links.error ?? items.error)
+    return []
+  }
+  const byCategory = new Map<string, Set<string>>()
+  for (const row of [...(links.data ?? []), ...(items.data ?? [])]) {
+    if (!row.category_id) continue
+    const set = byCategory.get(row.category_id) ?? new Set<string>()
+    set.add(row.vendor_id)
+    byCategory.set(row.category_id, set)
+  }
+  const rows = cats.data ?? []
+  return rows.map((c) => {
+    const ids = new Set(byCategory.get(c.id) ?? [])
+    // A main category also includes stores that sell something in one of its subcategories.
+    if (!c.parent_id) for (const s of rows) if (s.parent_id === c.id) for (const v of byCategory.get(s.id) ?? []) ids.add(v)
+    return { id: c.id, name: c.name, parentId: c.parent_id, vendorIds: [...ids] }
+  })
+}
