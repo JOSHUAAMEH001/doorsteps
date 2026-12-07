@@ -1,0 +1,14 @@
+{
+  "appId": "ng.com.doorsteps.app",
+  "appName": "DOORS",
+  "webDir": "www",
+  "server": {
+    "url": "https://www.doorsteps.com.ng",
+    "cleartext": false,
+    "allowNavigation": ["www.doorsteps.com.ng", "doorsteps.com.ng"]
+  },
+  "android": { "allowMixedContent": false },
+  "plugins": {
+    "PushNotifications": { "presentationOptions": ["badge", "sound", "alert"] }
+  }
+}
