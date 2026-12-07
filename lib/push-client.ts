@@ -1,6 +1,7 @@
 "use client"
 
 import { getPushPublicKey, removePushSubscription, savePushSubscription } from "@/app/actions/notifications"
+import { forgetNativePush } from "@/lib/native-push"
 
 /**
  * on            this device gets notifications
@@ -148,5 +149,5 @@ export async function disablePush(): Promise<void> {
  * (shared phones). Best effort and time-limited, so it can never hold up signing out.
  */
 export async function forgetPushOnThisDevice(timeoutMs = 1500): Promise<void> {
-  await Promise.race([disablePush(), new Promise<void>((resolve) => setTimeout(resolve, timeoutMs))])
+  await Promise.race([Promise.all([disablePush(), forgetNativePush()]).then(() => undefined), new Promise<void>((resolve) => setTimeout(resolve, timeoutMs))])
 }

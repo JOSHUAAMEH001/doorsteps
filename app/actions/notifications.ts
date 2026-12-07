@@ -121,3 +121,30 @@ export async function removePushSubscription(endpoint: string): Promise<{ ok: bo
     return { ok: false }
   }
 }
+
+/** Android app: registers this phone's Firebase token for the signed-in person. */
+export async function saveDeviceToken(token: string): Promise<{ ok: boolean }> {
+  try {
+    const supabase = await createClient()
+    const { data: { user } } = await supabase.auth.getUser()
+    if (!user) return { ok: false }
+    const { error } = await supabase.rpc("save_device_token", { p_token: String(token ?? ""), p_platform: "android" })
+    if (error) console.error("[push] save device token failed", error)
+    return { ok: !error }
+  } catch (error) {
+    console.error("[push] save device token crashed", error)
+    return { ok: false }
+  }
+}
+
+/** Android app: stops sending to this phone (sign-out). */
+export async function removeDeviceToken(token: string): Promise<{ ok: boolean }> {
+  try {
+    const supabase = await createClient()
+    const { error } = await supabase.rpc("remove_device_token", { p_token: String(token ?? "") })
+    if (error) console.error("[push] remove device token failed", error)
+    return { ok: !error }
+  } catch {
+    return { ok: false }
+  }
+}
