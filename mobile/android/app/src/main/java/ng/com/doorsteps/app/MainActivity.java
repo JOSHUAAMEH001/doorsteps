@@ -8,9 +8,14 @@ import android.media.AudioAttributes;
 import android.net.Uri;
 import android.os.Build;
 import android.os.Bundle;
+import android.view.View;
 
 import androidx.core.app.ActivityCompat;
 import androidx.core.content.ContextCompat;
+import androidx.core.graphics.Insets;
+import androidx.core.view.ViewCompat;
+import androidx.core.view.WindowCompat;
+import androidx.core.view.WindowInsetsCompat;
 
 import com.getcapacitor.BridgeActivity;
 
@@ -21,8 +26,28 @@ public class MainActivity extends BridgeActivity {
     @Override
     protected void onCreate(Bundle savedInstanceState) {
         super.onCreate(savedInstanceState);
+        keepContentOutOfSystemBars();
         createOrdersChannel();
         askForNotificationPermission();
+    }
+
+    /**
+     * Android 15 draws apps edge to edge, which put the website's top bar (menu, bell) underneath
+     * the phone's status bar: taps there went to the system, not the app. This pads the app by the
+     * status bar, navigation bar and keyboard so the website sits fully below/above them. The
+     * space behind the status bar is DOORS red with light icons.
+     */
+    private void keepContentOutOfSystemBars() {
+        View root = findViewById(android.R.id.content);
+        if (root == null) return;
+        WindowCompat.getInsetsController(getWindow(), root).setAppearanceLightStatusBars(false);
+        ViewCompat.setOnApplyWindowInsetsListener(root, (view, windowInsets) -> {
+            Insets bars = windowInsets.getInsets(WindowInsetsCompat.Type.systemBars() | WindowInsetsCompat.Type.displayCutout());
+            Insets keyboard = windowInsets.getInsets(WindowInsetsCompat.Type.ime());
+            view.setPadding(bars.left, bars.top, bars.right, Math.max(bars.bottom, keyboard.bottom));
+            return WindowInsetsCompat.CONSUMED;
+        });
+        ViewCompat.requestApplyInsets(root);
     }
 
     /**
