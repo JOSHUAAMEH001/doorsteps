@@ -6,6 +6,7 @@ import { AuthLinkForwarder } from "@/components/app/auth-link-forwarder"
 import { LandingPage } from "@/components/landing/landing-page"
 import JoinLayout from "@/app/join/layout"
 import { createClient } from "@/lib/supabase/server"
+import { headers } from "next/headers"
 import type { Metadata } from "next"
 
 // Logged-out visitors get the public landing page here, so "/" describes the business like /join.
@@ -31,11 +32,13 @@ type Vendors = Awaited<ReturnType<typeof getVendors>>
  * Log in / Sign up into the app. Decided on the server from the session cookie, before anything
  * renders, so a signed-in user never sees the landing page flash.
  * Signed-in users, and links that deliberately open the app (?auth=, ?track=, the installed
- * app's ?source=pwa), get the app exactly as before. If the session can't be checked
+ * app's ?source=pwa, the Android app's user agent), get the app exactly as before. If the session can't be checked
  * (e.g. Supabase unreachable), the app is shown, as before.
  */
 async function showPublicLanding(params: { auth?: string; track?: string; source?: string }) {
   if (params.auth || params.track || params.source === "pwa") return false
+  // The Android app announces itself in its user agent ("DOORSApp/<code>"): it opens the app, never the landing page.
+  if ((await headers()).get("user-agent")?.includes("DOORSApp/")) return false
   try {
     const supabase = await createClient()
     const { data, error } = await supabase.auth.getUser()
