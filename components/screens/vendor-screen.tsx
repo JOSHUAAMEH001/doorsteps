@@ -1,6 +1,6 @@
 "use client"
 
-import { ArrowLeft, Bike, Clock, Heart, Minus, Plus, Star } from "lucide-react"
+import { ArrowLeft, Bike, Clock, Heart, Minus, Plus, Search, Star } from "lucide-react"
 import { CatalogImage } from "@/components/app/catalog-image"
 import { useMemo, useState } from "react"
 import useSWR from "swr"
@@ -26,18 +26,21 @@ export function VendorScreen() {
       description: item.description ?? "",
       price: item.price,
       image: item.image_url ?? "",
-      group: "Menu",
+      group: (item as { category?: string | null }).category?.trim() || "Menu",
     })),
     [menuRows],
   )
 
+  const [search, setSearch] = useState("")
   const groups = useMemo(() => {
     const map = new Map<string, typeof items>()
+    const q = search.trim().toLowerCase()
     for (const p of items) {
+      if (q && !p.name.toLowerCase().includes(q) && !p.group.toLowerCase().includes(q)) continue
       map.set(p.group, [...(map.get(p.group) ?? []), p])
     }
     return Array.from(map.entries())
-  }, [items])
+  }, [items, search])
 
   const [activeGroup, setActiveGroup] = useState(groups[0]?.[0] ?? "")
 
@@ -113,6 +116,15 @@ export function VendorScreen() {
 
       </div>
 
+      {items.length > 6 ? (
+        <div className="px-5 pt-4">
+          <div className="flex items-center gap-2 rounded-2xl bg-secondary px-4 py-2.5">
+            <Search aria-hidden="true" className="h-4 w-4 text-muted-foreground" />
+            <input value={search} onChange={(e) => setSearch(e.target.value)} placeholder={`Search ${vendor.name}`} aria-label="Search this store" className="w-full bg-transparent text-sm outline-none placeholder:text-muted-foreground" />
+          </div>
+        </div>
+      ) : null}
+
       {/* Category tabs */}
       <div className="no-scrollbar sticky top-[57px] z-20 mt-4 flex gap-2 overflow-x-auto border-b border-border bg-background px-5 py-3">
         {groups.map(([group]) => (
@@ -155,44 +167,31 @@ export function VendorScreen() {
             ))}
           </div>
         ) : null}
-        {!menuError && !isLoading && groups.length === 0 ? <p className="py-12 text-center text-sm text-muted-foreground">No menu items yet.</p> : null}
+        {!menuError && !isLoading && groups.length === 0 ? <p className="py-12 text-center text-sm text-muted-foreground">{search.trim() ? "No products match your search." : "No menu items yet."}</p> : null}
         {groups.map(([group, groupItems]) => (
           <section key={group} id={`group-${group}`} className="scroll-mt-32 pb-6">
             <h2 className="mb-3 text-base font-extrabold text-foreground">{group}</h2>
-            <div className="space-y-3">
+            <div className="grid grid-cols-2 gap-3 sm:grid-cols-3">
               {groupItems.map((p, index) => (
-                <div
-                  key={p.id}
-                  className="flex gap-3 rounded-3xl border border-border bg-card p-3"
-                >
-                  <button
-                    type="button"
-                    onClick={() => navigate("product", { productId: p.id })}
-                    className="min-w-0 flex-1 text-left"
-                  >
-                    {p.popular ? (
-                      <span className="mb-1 inline-block rounded-full bg-brand-soft px-2 py-0.5 text-[10px] font-bold text-brand">
-                        Popular
-                      </span>
-                    ) : null}
-                    <h3 className="font-bold text-foreground">{p.name}</h3>
-                    <p className="mt-0.5 line-clamp-2 text-xs text-muted-foreground">
-                      {p.description}
-                    </p>
-                    <p className="mt-2 text-sm font-bold text-foreground">
-                      {formatNaira(p.price)}
-                    </p>
+                <div key={p.id} className="flex flex-col overflow-hidden rounded-3xl border border-border bg-card">
+                  <button type="button" onClick={() => navigate("product", { productId: p.id })} className="block text-left" aria-label={`View ${p.name}`}>
+                    <div className="relative aspect-square w-full bg-secondary">
+                      <CatalogImage name={p.name} imageUrl={p.image} sizes="(min-width: 640px) 33vw, 50vw" priority={index < 2} className="object-cover" fallbackClassName="text-[10px] leading-tight" />
+                    </div>
                   </button>
-                  <div className="relative h-24 w-24 shrink-0">
-                    <CatalogImage name={p.name} imageUrl={p.image} sizes="96px" priority={index === 0} className="rounded-2xl object-cover" fallbackClassName="text-[10px] leading-tight" />
-                    {vendor.comingSoon ? null : (
-                      <QuantityControl
-                        name={p.name}
-                        qty={qtyInCart.get(p.id) ?? 0}
-                        onAdd={() => addToCart(p, 1)}
-                        onRemove={() => updateQty(p.id, (qtyInCart.get(p.id) ?? 0) - 1)}
-                      />
-                    )}
+                  <div className="flex flex-1 flex-col p-3">
+                    <h3 className="line-clamp-2 min-h-[2.5rem] text-sm font-bold leading-tight text-foreground">{p.name}</h3>
+                    <div className="mt-2 flex items-center justify-between gap-2">
+                      <p className="text-sm font-extrabold tabular-nums text-foreground">{formatNaira(p.price)}</p>
+                      {vendor.comingSoon ? null : (
+                        <QuantityControl
+                          name={p.name}
+                          qty={qtyInCart.get(p.id) ?? 0}
+                          onAdd={() => addToCart(p, 1)}
+                          onRemove={() => updateQty(p.id, (qtyInCart.get(p.id) ?? 0) - 1)}
+                        />
+                      )}
+                    </div>
                   </div>
                 </div>
               ))}
@@ -211,7 +210,7 @@ function QuantityControl({ name, qty, onAdd, onRemove }: { name: string; qty: nu
       <button
         type="button"
         onClick={onAdd}
-        className="absolute -bottom-2 -right-2 flex h-9 w-9 items-center justify-center rounded-full bg-brand text-brand-foreground shadow-md active:scale-90"
+        className="flex h-9 w-9 shrink-0 items-center justify-center rounded-full bg-brand text-brand-foreground active:scale-90"
         aria-label={`Add ${name} to cart`}
       >
         <Plus className="h-4 w-4" strokeWidth={2.6} />
@@ -219,7 +218,7 @@ function QuantityControl({ name, qty, onAdd, onRemove }: { name: string; qty: nu
     )
   }
   return (
-    <div className="absolute -bottom-2 -right-2 flex h-9 items-center rounded-full bg-brand text-brand-foreground shadow-md">
+    <div className="flex h-9 shrink-0 items-center rounded-full bg-brand text-brand-foreground">
       <button type="button" onClick={onRemove} aria-label={`Remove one ${name}`} className="flex h-9 w-9 items-center justify-center rounded-full active:scale-90">
         <Minus className="h-4 w-4" strokeWidth={2.6} />
       </button>
