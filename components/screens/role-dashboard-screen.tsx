@@ -1,14 +1,12 @@
 "use client"
 
+import dynamic from "next/dynamic"
 import useSWR from "swr"
 import { ChevronRight, MapPin } from "lucide-react"
 import { getCurrentProfile, getVendorOrders, type Role } from "@/app/actions/roles"
 import { formatNaira } from "@/lib/data"
 import { useApp } from "@/lib/store"
 import { LoadingState, ScreenHeader } from "@/components/app/ui"
-import { AdminDashboard } from "@/components/dashboard/admin-dashboard"
-import { VendorDashboard } from "@/components/dashboard/vendor-dashboard"
-import { RiderDashboard } from "@/components/dashboard/rider-dashboard"
 import { OrdersScreen } from "@/components/screens/orders-screen"
 import { cn } from "@/lib/utils"
 import { isTrackable } from "@/lib/order-status"
@@ -16,6 +14,12 @@ import { isTrackable } from "@/lib/order-status"
 function SafeMessage({ error }: { error?: string | null }) {
   return error ? <p role="alert" className="rounded-2xl bg-destructive/10 px-4 py-3 text-sm font-semibold text-destructive">Could not load. Please refresh.</p> : null
 }
+
+// Staff dashboards are big and only staff use them: loaded on demand so customers never download them.
+const dashboardLoading = () => <LoadingState label="Opening your dashboard..." />
+const AdminDashboard = dynamic(() => import("@/components/dashboard/admin-dashboard").then((m) => m.AdminDashboard), { loading: dashboardLoading })
+const VendorDashboard = dynamic(() => import("@/components/dashboard/vendor-dashboard").then((m) => m.VendorDashboard), { loading: dashboardLoading })
+const RiderDashboard = dynamic(() => import("@/components/dashboard/rider-dashboard").then((m) => m.RiderDashboard), { loading: dashboardLoading })
 
 const STATUS_STYLE: Record<string, string> = {
   pending: "bg-warning-soft text-warning-strong",
