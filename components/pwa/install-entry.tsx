@@ -1,5 +1,6 @@
 "use client"
 
+import { canUpdateInApp, updateInApp } from "@/lib/native-update"
 import { useEffect, useState, type ReactNode } from "react"
 import { Download, RefreshCw, Share, SquarePlus } from "lucide-react"
 import { installedApp, useAppRelease } from "@/lib/app-release"
@@ -62,6 +63,8 @@ function EntryButton({ variant, className, onClick, disabled, icon, label, hint 
 function AppEntry({ variant, className, inApp }: { variant: "row" | "dark" | "button" | "menu"; className?: string; inApp: boolean }) {
   const { release, checked, checking, check } = useAppRelease()
   const mine = installedApp()
+  const [progress, setProgress] = useState<number | null>(null)
+  const [note, setNote] = useState<string | null>(null)
   const newer = Boolean(release && (!mine || release.versionCode > mine.versionCode))
 
   if (!inApp) {
@@ -71,7 +74,24 @@ function AppEntry({ variant, className, inApp }: { variant: "row" | "dark" | "bu
 
   const icon = <RefreshCw aria-hidden="true" className={cn("size-5", checking && "animate-spin")} />
   if (newer && release) {
-    return <EntryButton variant={variant} className={className} onClick={() => { window.location.href = release.apkUrl }} icon={icon} label={`Update DOORS to version ${release.versionName}`} hint={release.notes} />
+    const start = async () => {
+      if (!canUpdateInApp()) { window.location.href = release.apkUrl; return } // older app: browser download
+      setProgress(0)
+      const result = await updateInApp(release.apkUrl, setProgress)
+      setProgress(null)
+      setNote(result === "needs-permission" ? "Allow DOORS to install apps, go back, then tap Update again." : result === "failed" ? "Update failed. Check your connection and try again." : "Tap Install on the next screen.")
+    }
+    return (
+      <EntryButton
+        variant={variant}
+        className={className}
+        onClick={() => void start()}
+        disabled={progress !== null}
+        icon={icon}
+        label={progress !== null ? `Downloading… ${progress}%` : `Update DOORS to version ${release.versionName}`}
+        hint={note ?? release.notes}
+      />
+    )
   }
   return (
     <EntryButton
