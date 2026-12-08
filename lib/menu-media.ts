@@ -98,10 +98,14 @@ export async function uploadMenuMedia(file: File, kind: MediaKind, vendorId: str
 export async function uploadEditedPhoto(photo: Blob, vendorId: string): Promise<{ url: string } | { error: string }> {
   if (photo.size > 2 * 1024 * 1024) return { error: "That photo is still too large. Zoom out or try another picture." }
   const ext = photo.type === "image/webp" ? "webp" : "jpg"
-  const path = `vendors/${vendorId}/${crypto.randomUUID()}.${ext}`
+  // Named by the picture's own fingerprint, so uploading the same picture twice stores it once.
+  const digest = await crypto.subtle.digest("SHA-256", await photo.arrayBuffer()).catch(() => null)
+  const name = digest ? Array.from(new Uint8Array(digest).slice(0, 16), (b) => b.toString(16).padStart(2, "0")).join("") : crypto.randomUUID()
+  const path = `vendors/${vendorId}/${name}.${ext}`
   const supabase = createClient()
   const { error } = await supabase.storage.from(BUCKET).upload(path, photo, { contentType: ext === "webp" ? "image/webp" : "image/jpeg", cacheControl: "31536000", upsert: false })
-  if (error) {
+  const alreadyThere = Boolean(error && /already exists|duplicate|409/i.test(error.message))
+  if (error && !alreadyThere) {
     console.error("[menu-media] edited upload failed", error)
     if (/row-level security|unauthorized|not allowed|403/i.test(error.message)) return { error: "Uploads aren't switched on for your store yet. Contact DOORS support." }
     return { error: "Upload failed. Check your connection and try again." }
