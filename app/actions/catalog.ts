@@ -53,7 +53,7 @@ export async function getMenuItems(vendorId: string) {
   const supabase = await createClient()
   const { data, error } = await supabase
     .from('menu_items')
-    .select('id, vendor_id, name, description, price, image_url, is_available')
+    .select('id, vendor_id, name, description, price, image_url, is_available, category')
     .eq('vendor_id', vendorId)
     .eq('is_available', true)
     .order('price', { ascending: true })
