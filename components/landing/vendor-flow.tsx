@@ -48,7 +48,13 @@ function VendorFlowBody({ onClose, initialName }: { onClose: () => void; initial
   // Categories are managed by DOORS admins; "Other" lets vendors type their own.
   const { data: options } = useSWR("form-options", getFormOptions, { revalidateOnFocus: false })
   const categories = [...(options?.vendor_categories ?? []), "Other"]
-  const category = f.category === "Other" ? f.categoryOther.trim() : f.category
+  // A business can sell in several categories; they are sent as one comma-separated list.
+  const picked = f.category ? f.category.split("|") : []
+  const category = picked.map((c) => (c === "Other" ? f.categoryOther.trim() : c)).filter(Boolean).join(", ")
+  const toggleCategory = (c: string) => setF((s) => {
+    const cur = s.category ? s.category.split("|") : []
+    return { ...s, category: (cur.includes(c) ? cur.filter((x) => x !== c) : [...cur, c]).join("|") }
+  })
   const set = (k: keyof typeof f) => (e: { target: { value: string } }) => setF((s) => ({ ...s, [k]: e.target.value }))
   const fileError = (msg: string) => setAlert(msg)
 
@@ -58,8 +64,8 @@ function VendorFlowBody({ onClose, initialName }: { onClose: () => void; initial
     const e: Record<string, string> = {}
     if (s === 0) {
       if (f.business_name.trim().length < 2) e.business_name = "Enter your business name."
-      if (!f.category) e.category = "Choose a category."
-      else if (f.category === "Other" && f.categoryOther.trim().length < 2) e.category = "Type your business category."
+      if (!f.category) e.category = "Choose at least one category."
+      else if (picked.includes("Other") && f.categoryOther.trim().length < 2) e.category = "Type your business category."
     }
     if (s === 1) {
       products.forEach((p) => {
@@ -160,8 +166,25 @@ function VendorFlowBody({ onClose, initialName }: { onClose: () => void; initial
           <Field label="Business name" error={errors.business_name}>
             <input value={f.business_name} onChange={set("business_name")} maxLength={80} aria-invalid={Boolean(errors.business_name)} placeholder="e.g. Mama Ngozi Kitchen" className={inputClass} autoFocus />
           </Field>
-          <Chips label="Business category" value={f.category} onChange={(v) => setF((s) => ({ ...s, category: v }))} error={errors.category} options={categories.map((c) => ({ value: c, label: c }))} />
-          {f.category === "Other" ? (
+          <fieldset aria-describedby={errors.category ? "vendor-cat-err" : undefined}>
+            <legend className="flex w-full items-baseline justify-between text-sm font-semibold text-[#171717]">
+              <span>Business categories<span aria-hidden="true" className="text-[#D71920]"> *</span></span>
+              <span className="text-xs font-medium text-[#8A8A8A]">Pick all that apply</span>
+            </legend>
+            <div className="mt-2 flex flex-wrap gap-2">
+              {categories.map((c) => {
+                const on = picked.includes(c)
+                return (
+                  <button key={c} type="button" role="checkbox" aria-checked={on} onClick={() => toggleCategory(c)}
+                    className={`min-h-11 rounded-2xl border px-4 py-2 text-left text-sm font-semibold transition-all active:scale-[0.97] ${on ? "border-[#171717] bg-[#171717] text-white" : "border-[#E4E4E4] bg-white text-[#404040] hover:border-[#BDBDBD]"}`}>
+                    {c}
+                  </button>
+                )
+              })}
+            </div>
+            {errors.category ? <p id="vendor-cat-err" role="alert" className="mt-1.5 text-xs font-medium text-[#B3131A]">{errors.category}</p> : null}
+          </fieldset>
+          {picked.includes("Other") ? (
             <Field label="Your business category">
               <input value={f.categoryOther} onChange={set("categoryOther")} maxLength={40} placeholder="Type your category" className={inputClass} />
             </Field>
