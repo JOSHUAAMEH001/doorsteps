@@ -43,7 +43,7 @@ export type Screen =
 export interface NavParams {
   vendorId?: string
   productId?: string
-  category?: CategoryId
+  category?: string
   orderCode?: string
   searchQuery?: string
   /** Login screen only: open on "Create an account" (from the landing page's Sign up button). */

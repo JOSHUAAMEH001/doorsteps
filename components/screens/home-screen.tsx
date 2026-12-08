@@ -7,10 +7,15 @@ import {
   MapPin,
   Package,
   Search,
+  Sandwich,
+  Shirt,
   ShoppingBasket,
+  Tag,
   Truck,
   Utensils,
 } from "lucide-react"
+import useSWR from "swr"
+import { getCategoryBrowse } from "@/app/actions/catalog"
 import { VendorCard, VendorCardSkeleton, VendorTile, VendorTileSkeleton } from "@/components/app/cards"
 import { LoadingState } from "@/components/app/ui"
 import { categories, formatNaira, type CategoryId } from "@/lib/data"
@@ -31,7 +36,26 @@ const categoryIcons: Record<CategoryId, typeof Utensils> = {
   waybill: Truck,
 }
 
+/** Icon for a database category by name; unknown names get a neutral tag. */
+function iconForCategory(name: string) {
+  const n = name.toLowerCase()
+  if (n.includes("food")) return Utensils
+  if (n.includes("grocer")) return ShoppingBasket
+  if (n.includes("fashion")) return Shirt
+  if (n.includes("quick") || n.includes("snack")) return Sandwich
+  return Tag
+}
+
 export function HomeScreen() {
+  const { data: browse = [] } = useSWR("category-browse", () => getCategoryBrowse(), { revalidateOnFocus: false })
+  const dbTiles = browse.filter((c) => !c.parentId).map((c) => {
+    const lower = c.name.toLowerCase()
+    return { key: lower === "food" || lower === "groceries" ? lower : `db:${c.id}`, label: c.name, Icon: iconForCategory(c.name) }
+  })
+  const serviceTiles = categories.filter((c) => c.id === "errands" || c.id === "waybill").map((c) => ({ key: c.id as string, label: c.label, Icon: categoryIcons[c.id] }))
+  const tiles = dbTiles.length > 0
+    ? [...dbTiles, ...serviceTiles]
+    : categories.map((c) => ({ key: c.id as string, label: c.label, Icon: categoryIcons[c.id] }))
   const { navigate, userName, vendors, vendorsLoading, vendorsError, orders, ordersLoading, isAdmin } = useApp()
   const activeOrder = orders.find((o) => isTrackable(o.status))
 
@@ -42,15 +66,11 @@ export function HomeScreen() {
         <div className="flex items-center justify-between">
           <div>
             <p className="text-xs font-medium text-brand-foreground/80">
-              Deliver to
+              Delivering around
             </p>
-            <button
-              type="button"
-              className="mt-0.5 flex items-center gap-1 text-sm font-bold"
-            >
-              <MapPin className="h-4 w-4" /> ESUT Agbani, Hostel B
-              <ChevronRight className="h-4 w-4 rotate-90" />
-            </button>
+            <p className="mt-0.5 flex items-center gap-1 text-sm font-bold">
+              <MapPin className="h-4 w-4" /> ESUT and Agbani
+            </p>
           </div>
           <button
             type="button"
@@ -97,25 +117,20 @@ export function HomeScreen() {
 
       {/* Categories */}
       <section className="px-5 pt-6">
-        <div className="grid grid-cols-4 gap-3">
-          {categories.map((cat) => {
-            const Icon = categoryIcons[cat.id]
-            return (
-              <button
-                key={cat.id}
-                type="button"
-                onClick={() => navigate("vendors", { category: cat.id })}
-                className="flex flex-col items-center gap-2"
-              >
-                <span className="flex h-16 w-full items-center justify-center rounded-2xl bg-brand-soft text-brand">
-                  <Icon className="h-6 w-6" />
-                </span>
-                <span className="text-xs font-semibold text-foreground">
-                  {cat.label}
-                </span>
-              </button>
-            )
-          })}
+        <div className="no-scrollbar -mx-5 flex gap-3 overflow-x-auto px-5">
+          {tiles.map(({ key, label, Icon }) => (
+            <button
+              key={key}
+              type="button"
+              onClick={() => navigate("vendors", { category: key })}
+              className="flex w-[4.5rem] shrink-0 flex-col items-center gap-2"
+            >
+              <span className="flex h-16 w-full items-center justify-center rounded-2xl bg-brand-soft text-brand">
+                <Icon className="h-6 w-6" />
+              </span>
+              <span className="line-clamp-2 text-center text-xs font-semibold leading-tight text-foreground">{label}</span>
+            </button>
+          ))}
         </div>
       </section>
 
