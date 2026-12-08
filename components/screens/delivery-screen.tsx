@@ -29,7 +29,7 @@ function locationErrorMessage(code: number) {
   return "We couldn't find your location. Check that location (GPS) is turned on, or type your address."
 }
 
-const timeOptions = ["As soon as possible", "In 30 minutes", "In 1 hour", "Schedule"]
+const DELIVERY_TIME = "As soon as possible"
 const NG_PHONE = /^(0|\+?234)?[789][01]\d{8}$/
 
 export function DeliveryScreen() {
@@ -43,7 +43,6 @@ export function DeliveryScreen() {
   const addressEdited = useRef(false)
   const [phone, setPhone] = useState("")
   const [instructions, setInstructions] = useState("")
-  const [time, setTime] = useState(timeOptions[0])
   const [error, setError] = useState("")
 
   // Prefill the customer's OWN last address and phone on this device (no sample data).
@@ -121,7 +120,7 @@ export function DeliveryScreen() {
       landmark: cleanLandmark,
       phone,
       instructions,
-      time,
+      time: DELIVERY_TIME,
       dropoffLat: pinned?.lat ?? null,
       dropoffLng: pinned?.lng ?? null,
     })
@@ -226,23 +225,10 @@ export function DeliveryScreen() {
           <h2 className="mb-3 flex items-center gap-1.5 text-sm font-bold text-foreground">
             <Clock className="h-4 w-4" /> Delivery time
           </h2>
-          <div className="grid grid-cols-2 gap-2">
-            {timeOptions.map((t) => (
-              <button
-                key={t}
-                type="button"
-                onClick={() => setTime(t)}
-                className={cn(
-                  "rounded-2xl border px-3 py-3 text-sm font-semibold transition-colors",
-                  time === t
-                    ? "border-brand bg-brand text-brand-foreground"
-                    : "border-border bg-card text-foreground",
-                )}
-              >
-                {t}
-              </button>
-            ))}
-          </div>
+          <p className="rounded-2xl border border-border bg-card px-4 py-3 text-sm font-semibold text-foreground">
+            As soon as possible
+            <span className="mt-0.5 block text-xs font-normal text-muted-foreground">Your order goes to the store as soon as you place it. Scheduled delivery isn&apos;t available yet.</span>
+          </p>
         </section>
       </div>
 
