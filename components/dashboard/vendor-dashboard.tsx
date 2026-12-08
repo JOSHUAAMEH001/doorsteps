@@ -506,6 +506,9 @@ function MenuItemEditor({ item, vendorId, categories, onClose, onSaved, onError 
     price: item ? String(item.price) : "",
     category: item?.category ?? "",
     category_id: item?.category_id ?? "",
+    brand: item?.brand ?? "",
+    size: item?.size ?? "",
+    sku: item?.sku ?? "",
     image_url: item?.image_url ?? "",
     video_url: item?.video_url ?? "",
     stock_quantity: item?.stock_quantity !== null && item?.stock_quantity !== undefined ? String(item.stock_quantity) : "",
@@ -566,6 +569,9 @@ function MenuItemEditor({ item, vendorId, categories, onClose, onSaved, onError 
       price: Number(form.price),
       category: form.category || null,
       category_id: form.category_id || null,
+      brand: form.brand || null,
+      size: form.size || null,
+      sku: form.sku || null,
       image_url: form.image_url || null,
       video_url: form.video_url || null,
       stock_quantity: form.stock_quantity === "" ? null : Number(form.stock_quantity),
@@ -602,6 +608,11 @@ function MenuItemEditor({ item, vendorId, categories, onClose, onSaved, onError 
             <label className={labelClass}>Stock (optional)<input type="number" inputMode="numeric" min={0} step={1} value={form.stock_quantity} onChange={set("stock_quantity")} placeholder="Not tracked" className={inputClass} /></label>
           </div>
           <label className={labelClass}>Category<input list="menu-categories" maxLength={40} value={form.category} onChange={set("category")} className={inputClass} /></label>
+          <div className="grid grid-cols-2 gap-3">
+            <label className={labelClass}>Brand (optional)<input maxLength={60} value={form.brand} onChange={set("brand")} className={inputClass} /></label>
+            <label className={labelClass}>Size or variation (optional)<input maxLength={40} value={form.size} onChange={set("size")} placeholder="e.g. 5 kg, Large" className={inputClass} /></label>
+          </div>
+          <label className={labelClass}>SKU (optional)<input maxLength={40} value={form.sku} onChange={set("sku")} className={inputClass} /></label>
           <ProductCategorySelect value={form.category_id} onChange={(id, name) => setForm((f) => ({ ...f, category_id: id, category: id ? name : f.category }))} className={inputClass} />
           <datalist id="menu-categories">{categories.map((c) => <option key={c} value={c} />)}</datalist>
           <div className="grid grid-cols-2 gap-3">

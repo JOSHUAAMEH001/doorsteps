@@ -216,7 +216,7 @@ export type VendorOrder = {
   rider?: { name: string | null; avatarUrl: string | null } | null
 }
 
-export type VendorMenuItem = { id: string; name: string; description: string | null; price: number; image_url: string | null; video_url: string | null; is_available: boolean; category: string | null; category_id: string | null; stock_quantity: number | null }
+export type VendorMenuItem = { id: string; name: string; description: string | null; price: number; image_url: string | null; video_url: string | null; is_available: boolean; category: string | null; category_id: string | null; stock_quantity: number | null; brand: string | null; size: string | null; sku: string | null }
 
 export type VendorWorkspace = {
   vendor: VendorRow | null
@@ -226,7 +226,7 @@ export type VendorWorkspace = {
 
 const EMPTY_VENDOR: VendorWorkspace = { vendor: null, orders: [], menu: [] }
 
-const MENU_COLUMNS = "id, name, description, price, image_url, is_available, category, category_id, stock_quantity"
+const MENU_COLUMNS = "id, name, description, price, image_url, is_available, category, category_id, stock_quantity, brand, size, sku"
 
 /** Postgres "undefined column": the video_url migration hasn't been applied yet. */
 function isMissingColumn(error: { code?: string } | null | undefined) {
@@ -318,6 +318,9 @@ export type MenuItemInput = {
   price: number
   category: string | null
   category_id?: string | null
+  brand?: string | null
+  size?: string | null
+  sku?: string | null
   image_url: string | null
   video_url: string | null
   stock_quantity: number | null
@@ -345,6 +348,10 @@ function cleanMenuInput(input: MenuItemInput, vendorId: string, current: { image
   const price = Number(input.price)
   if (!Number.isFinite(price) || price < 0 || price > 1_000_000) return { error: "Enter a valid price." }
   if (input.is_available && price <= 0) return { error: "Set a price above ₦0 before making this item available." }
+  const optionalText = (value: unknown, max: number) => String(value ?? "").trim().slice(0, max) || null
+  const brand = optionalText(input.brand, 60)
+  const size = optionalText(input.size, 40)
+  const sku = optionalText(input.sku, 40)
   const category_id = input.category_id ? String(input.category_id) : null
   if (category_id && !/^[0-9a-f-]{36}$/i.test(category_id)) return { error: "Pick a valid category." }
   const description = String(input.description ?? "").trim().slice(0, 300) || null
@@ -360,7 +367,7 @@ function cleanMenuInput(input: MenuItemInput, vendorId: string, current: { image
     stock_quantity = Number(input.stock_quantity)
     if (!Number.isInteger(stock_quantity) || stock_quantity < 0) return { error: "Stock must be a whole number, 0 or more." }
   }
-  return { name, description, price: Math.round(price * 100) / 100, category, category_id, image_url, video_url, stock_quantity, is_available: Boolean(input.is_available) }
+  return { name, description, price: Math.round(price * 100) / 100, category, category_id, brand, size, sku, image_url, video_url, stock_quantity, is_available: Boolean(input.is_available) }
 }
 
 /** Vendors create or edit items on their own menu. RLS also limits this to their store. */

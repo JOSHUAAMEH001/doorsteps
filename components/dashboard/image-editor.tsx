@@ -126,10 +126,11 @@ export function ImageEditor({ source, onCancel, onDone }: { source: Blob; onCanc
               <canvas ref={canvasRef} style={{ width: PREVIEW, height: PREVIEW }} aria-label="Photo preview. Drag to reposition." />
               {!ready ? <div className="absolute inset-0 flex items-center justify-center text-xs text-muted-foreground">Opening photo…</div> : null}
             </div>
-            <p className="mt-2 text-center text-[11px] text-muted-foreground">Drag to reposition. This is exactly how customers will see it.</p>
+            <p className="mt-2 text-center text-[11px] text-muted-foreground">Drag to reposition. Zoom out or tap Fit to show the whole photo. This is exactly how customers will see it.</p>
             <div className="mt-3 flex items-center gap-3">
               <ZoomIn aria-hidden="true" className="size-4 shrink-0 text-muted-foreground" />
-              <input type="range" min={1} max={4} step={0.01} value={zoom} onChange={(e) => changeZoom(Number(e.target.value))} aria-label="Zoom" className="w-full accent-[var(--brand)]" />
+              <input type="range" min={0.5} max={4} step={0.01} value={zoom} onChange={(e) => changeZoom(Number(e.target.value))} aria-label="Zoom" className="w-full accent-[var(--brand)]" />
+              <button type="button" onClick={() => changeZoom(zoom < 1 ? 1 : 0.5)} className="shrink-0 rounded-lg border border-border px-2.5 py-2 text-xs font-bold text-foreground hover:bg-secondary" aria-label={zoom < 1 ? "Fill the card" : "Fit the whole photo"}>{zoom < 1 ? "Fill" : "Fit"}</button>
               <button type="button" onClick={rotate} aria-label="Rotate" className="shrink-0 rounded-lg border border-border p-2 text-foreground hover:bg-secondary"><RotateCw aria-hidden="true" className="size-4" /></button>
             </div>
           </>

@@ -64,7 +64,7 @@ export async function vendorAddFromSuggestions(ids: string[]): Promise<Result<{ 
   if (unique.length > MAX_ADD) return { data: none, error: `Add up to ${MAX_ADD} products at a time.` }
   try {
     const [sugg, menu, cats] = await Promise.all([
-      caller.supabase.from("product_suggestions").select("id, title, category_id, size, description").in("id", unique).eq("is_active", true),
+      caller.supabase.from("product_suggestions").select("id, title, category_id, size, brand, sku, description").in("id", unique).eq("is_active", true),
       caller.supabase.from("menu_items").select("name").eq("vendor_id", caller.vendorId),
       caller.supabase.from("categories").select("id, name"),
     ])
@@ -87,6 +87,9 @@ export async function vendorAddFromSuggestions(ids: string[]): Promise<Result<{ 
         is_available: false, // draft: the vendor sets a real price, then publishes
         category: (catName.get(s.category_id as string) ?? null)?.slice(0, 40) ?? null,
         category_id: s.category_id as string,
+        brand: s.brand ? String(s.brand).slice(0, 60) : null,
+        size: s.size ? String(s.size).slice(0, 40) : null,
+        sku: s.sku ? String(s.sku).slice(0, 40) : null,
       })
     }
     if (rows.length === 0) return { data: { added: 0, skipped }, error: skipped ? null : "Those products weren't found." }
