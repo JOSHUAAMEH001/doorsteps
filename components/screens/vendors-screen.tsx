@@ -1,6 +1,7 @@
 "use client"
 
 import { Search, SlidersHorizontal, X } from "lucide-react"
+import { rise } from "@/components/auth/auth-ui"
 import { useEffect, useMemo, useState } from "react"
 import useSWR from "swr"
 import { getCategoryBrowse, getVendors } from "@/app/actions/catalog"
@@ -138,7 +139,7 @@ export function VendorsScreen() {
         {vendorsLoading ? <div className="flex flex-col gap-4"><VendorCardSkeleton /><VendorCardSkeleton /><VendorCardSkeleton /></div> : null}
         {!vendorsError && !vendorsLoading && list.length > 0 ? <p className="text-xs font-medium text-muted-foreground">{list.length} vendors near you</p> : null}
         <div className="flex flex-col gap-4 lg:grid lg:grid-cols-2 xl:grid-cols-3">
-          {!vendorsError && !vendorsLoading && list.map((vendor, index) => <VendorCard key={vendor.id} vendor={vendor} priority={index === 0} />)}
+          {!vendorsError && !vendorsLoading && list.map((vendor, index) => <div key={vendor.id} style={rise(Math.min(index, 8))} className="doors-rise doors-press"><VendorCard vendor={vendor} priority={index === 0} /></div>)}
         </div>
         {!vendorsError && !vendorsLoading && list.length === 0 ? (
           <div className="flex flex-col items-center gap-2 py-16 text-center">
