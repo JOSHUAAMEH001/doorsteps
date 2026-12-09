@@ -1,14 +1,15 @@
 "use client"
 
-import { ArrowLeft, Bike, Clock, Heart, Minus, Plus, Search, Star } from "lucide-react"
+import { ArrowLeft, Bike, Clock, Minus, Plus, Search, Star } from "lucide-react"
 import { CatalogImage } from "@/components/app/catalog-image"
-import { useMemo, useState } from "react"
+import { useEffect, useMemo, useRef, useState } from "react"
 import useSWR from "swr"
 import { getMenuItems } from "@/app/actions/catalog"
 import { formatNaira, type Product } from "@/lib/data"
 import { useApp } from "@/lib/store"
 import { cn } from "@/lib/utils"
 import { PrimaryButton, ScreenHeader } from "@/components/app/ui"
+import { rise } from "@/components/auth/auth-ui"
 
 export function VendorScreen() {
   const { params, back, navigate, addToCart, updateQty, cart, vendors, vendorsLoading } = useApp()
@@ -43,6 +44,36 @@ export function VendorScreen() {
   }, [items, search])
 
   const [activeGroup, setActiveGroup] = useState(groups[0]?.[0] ?? "")
+  const tabsRef = useRef<HTMLDivElement>(null)
+  const groupKey = groups.map(([g]) => g).join("|")
+
+  // Highlight the category whose section is at the top while scrolling.
+  useEffect(() => {
+    if (typeof IntersectionObserver === "undefined") return
+    const nodes = groups
+      .map(([g]) => [g, document.getElementById(`group-${g}`)] as const)
+      .filter((entry): entry is readonly [string, HTMLElement] => entry[1] !== null)
+    if (nodes.length === 0) return
+    const observer = new IntersectionObserver(
+      (entries) => {
+        const hit = entries.find((e) => e.isIntersecting)
+        if (!hit) return
+        const found = nodes.find(([, el]) => el === hit.target)
+        if (found) setActiveGroup(found[0])
+      },
+      { rootMargin: "-120px 0px -65% 0px" },
+    )
+    nodes.forEach(([, el]) => observer.observe(el))
+    return () => observer.disconnect()
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [groupKey])
+
+  // Keep the active tab visible in the horizontal bar.
+  useEffect(() => {
+    const bar = tabsRef.current
+    const tab = bar?.querySelector<HTMLElement>('[aria-current="true"]')
+    if (bar && tab) bar.scrollTo({ left: tab.offsetLeft - 20, behavior: "smooth" })
+  }, [activeGroup])
 
   if (!vendor) {
     return (
@@ -74,13 +105,6 @@ export function VendorScreen() {
             aria-label="Go back"
           >
             <ArrowLeft className="h-5 w-5" />
-          </button>
-          <button
-            type="button"
-            className="flex h-9 w-9 items-center justify-center rounded-full bg-background/90 text-foreground active:scale-90"
-            aria-label="Save vendor"
-          >
-            <Heart className="h-5 w-5" />
           </button>
         </div>
       </div>
@@ -126,11 +150,12 @@ export function VendorScreen() {
       ) : null}
 
       {/* Category tabs */}
-      <div className="no-scrollbar sticky top-[57px] z-20 mt-4 flex gap-2 overflow-x-auto border-b border-border bg-background px-5 py-3">
+      <div ref={tabsRef} className="no-scrollbar sticky top-[57px] z-20 mt-4 flex gap-2 overflow-x-auto border-b border-border bg-background px-5 py-3">
         {groups.map(([group]) => (
           <button
             key={group}
             type="button"
+            aria-current={activeGroup === group ? "true" : undefined}
             onClick={() => {
               setActiveGroup(group)
               document
@@ -138,7 +163,7 @@ export function VendorScreen() {
                 ?.scrollIntoView({ behavior: "smooth", block: "start" })
             }}
             className={cn(
-              "whitespace-nowrap rounded-full px-4 py-2 text-xs font-semibold transition-colors",
+              "doors-press whitespace-nowrap rounded-full px-4 py-2 text-xs font-semibold transition-colors",
               activeGroup === group
                 ? "bg-brand text-brand-foreground"
                 : "bg-secondary text-muted-foreground",
@@ -153,16 +178,14 @@ export function VendorScreen() {
       <div className="px-5 pt-5">
         {menuError ? <p role="alert" className="py-12 text-center text-sm text-muted-foreground">Could not load. Please refresh.</p> : null}
         {isLoading ? (
-          <div role="status" aria-label="Loading menu items" className="flex flex-col gap-3">
-            <div aria-hidden="true" className="h-4 w-24 rounded bg-secondary" />
-            {Array.from({ length: 4 }, (_, index) => (
-              <div key={index} aria-hidden="true" className="flex gap-3 rounded-3xl border border-border bg-card p-3">
-                <div className="flex flex-1 flex-col gap-3 py-2">
-                  <div className="h-4 w-3/4 rounded bg-secondary" />
-                  <div className="h-3 w-full rounded bg-secondary" />
-                  <div className="h-3 w-1/3 rounded bg-secondary" />
+          <div role="status" aria-label="Loading menu items" className="grid grid-cols-2 gap-3 sm:grid-cols-3">
+            {Array.from({ length: 6 }, (_, index) => (
+              <div key={index} aria-hidden="true" className="animate-pulse overflow-hidden rounded-3xl border border-border bg-card">
+                <div className="aspect-square w-full bg-secondary" />
+                <div className="flex flex-col gap-2 p-3">
+                  <div className="h-3.5 w-3/4 rounded bg-secondary" />
+                  <div className="h-3.5 w-1/3 rounded bg-secondary" />
                 </div>
-                <div className="size-24 shrink-0 rounded-2xl bg-secondary" />
               </div>
             ))}
           </div>
@@ -173,8 +196,8 @@ export function VendorScreen() {
             <h2 className="mb-3 text-base font-extrabold text-foreground">{group}</h2>
             <div className="grid grid-cols-2 gap-3 sm:grid-cols-3">
               {groupItems.map((p, index) => (
-                <div key={p.id} className="flex flex-col overflow-hidden rounded-3xl border border-border bg-card">
-                  <button type="button" onClick={() => navigate("product", { productId: p.id })} className="block text-left" aria-label={`View ${p.name}`}>
+                <div key={p.id} style={rise(Math.min(index, 8))} className="doors-rise flex flex-col overflow-hidden rounded-3xl border border-border bg-card">
+                  <button type="button" onClick={() => navigate("product", { productId: p.id })} className="doors-press block text-left" aria-label={`View ${p.name}`}>
                     <div className="relative aspect-square w-full bg-secondary">
                       <CatalogImage name={p.name} imageUrl={p.image} sizes="(min-width: 640px) 33vw, 50vw" priority={index < 2} className="object-cover" fallbackClassName="text-[10px] leading-tight" />
                     </div>
