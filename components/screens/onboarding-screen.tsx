@@ -9,13 +9,13 @@ import { cn } from "@/lib/utils"
 const slides = [
   {
     image: "/onboarding-delivery.png",
-    title: "Fast delivery to your doorstep",
-    body: "Order food, groceries and more from vendors near ESUT Agbani and get it delivered in minutes.",
+    title: "Delivery to your doorstep",
+    body: "Order food, groceries and more from stores near ESUT Agbani, and we bring it to you.",
   },
   {
     image: "/onboarding-vendors.png",
-    title: "Multiple local vendors",
-    body: "Restaurants, supermarkets, grocery stores and local businesses — all in one app you can trust.",
+    title: "Local stores in one app",
+    body: "Restaurants, supermarkets and local businesses around you, all in one place.",
   },
   {
     image: "/onboarding-track.png",
@@ -36,7 +36,7 @@ export function OnboardingScreen() {
         <button
           type="button"
           onClick={() => navigate("auth")}
-          className="rounded-full px-3 py-1.5 text-sm font-semibold text-muted-foreground"
+          className="doors-press rounded-full px-4 py-2 text-sm font-semibold text-muted-foreground hover:bg-secondary"
         >
           Skip
         </button>
@@ -44,9 +44,9 @@ export function OnboardingScreen() {
 
       <div
         key={index}
-        className="flex flex-1 flex-col items-center justify-center"
+        className="doors-rise flex flex-1 flex-col items-center justify-center"
       >
-        <div className="relative flex h-64 w-64 items-center justify-center rounded-[2rem] bg-secondary">
+        <div className="relative flex h-64 w-64 items-center justify-center rounded-[2.5rem] bg-secondary">
           <Image
             src={slide.image || "/placeholder.svg"}
             alt={slide.title}

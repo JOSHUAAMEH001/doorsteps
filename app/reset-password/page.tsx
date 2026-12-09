@@ -3,8 +3,7 @@
 import { useEffect, useRef, useState, type FormEvent } from "react"
 import { useRouter } from "next/navigation"
 import { Eye, EyeOff, LoaderCircle } from "lucide-react"
-import { Logo } from "@/components/brand/logo"
-import { PrimaryButton } from "@/components/app/ui"
+import { AuthAlert, AuthButton, AuthField, AuthPage } from "@/components/auth/auth-ui"
 import { createRecoveryClient } from "@/lib/supabase/client"
 import { clearPendingRecovery } from "@/lib/auth-recovery"
 
@@ -144,71 +143,34 @@ export default function ResetPasswordPage() {
     }
   }
 
-  return (
-    <main className="flex min-h-dvh items-center justify-center bg-secondary px-4 py-8 text-foreground sm:px-6">
-      <section className="w-full max-w-md rounded-[2rem] border border-border/80 bg-card p-6 shadow-xl shadow-foreground/[0.04] sm:p-8">
-        <Logo size="md" showTagline />
-        <p className="mt-9 text-xs font-bold uppercase tracking-[0.16em] text-brand">Account recovery</p>
-        <h1 className="mt-2 text-2xl font-extrabold tracking-tight">Choose a new password</h1>
+  const eye = (shown: boolean, toggle: () => void, label: string) => (
+    <button type="button" onClick={toggle} aria-label={label} aria-pressed={shown} className="inline-flex size-10 items-center justify-center rounded-xl text-muted-foreground transition hover:bg-secondary hover:text-foreground focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand">
+      {shown ? <EyeOff aria-hidden="true" className="size-5" /> : <Eye aria-hidden="true" className="size-5" />}
+    </button>
+  )
 
-        {ready === "checking" ? (
-          <p role="status" className="mt-5 flex items-center gap-2 rounded-2xl bg-secondary px-4 py-3 text-sm font-medium text-muted-foreground">
-            <LoaderCircle aria-hidden="true" className="size-4 animate-spin" />Checking your secure reset link...
-          </p>
-        ) : ready === "expired" ? (
-          <>
-            <p role="alert" className="mt-3 rounded-2xl border border-destructive/15 bg-destructive/5 px-4 py-3 text-sm text-destructive">This email link has expired or was already used. Each link works once, and only the newest email is valid. If you were resetting your password, get a new link below. If you were confirming your email, just log in.</p>
-            <a href="/forgot-password" className="mt-6 flex min-h-12 items-center justify-center rounded-2xl bg-brand px-5 text-sm font-bold text-brand-foreground">Send me a new reset link</a>
-            <a href="/?auth=login" className="mt-3 block rounded-sm text-center text-sm font-semibold text-brand hover:underline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand">Back to login</a>
-          </>
-        ) : updated ? (
-          <p role="status" aria-live="polite" className="mt-5 rounded-2xl border border-success/20 bg-success-soft px-4 py-3 text-sm font-semibold text-success">Password updated. Redirecting to login...</p>
-        ) : (
-          <form onSubmit={handleSubmit} className="mt-7 flex flex-col gap-5">
-            <p className="-mt-2 text-sm text-muted-foreground">Setting a new password for <span className="font-semibold text-foreground">{accountEmail}</span></p>
-            <label className="block text-sm font-semibold text-foreground" htmlFor="new-password">
-              New password
-              <span className="relative mt-2 block">
-                <input
-                  id="new-password"
-                  required
-                  minLength={8}
-                  type={showPassword ? "text" : "password"}
-                  value={password}
-                  onChange={(event) => setPassword(event.target.value)}
-                  autoComplete="new-password"
-                  className="w-full rounded-2xl border border-input bg-background px-4 py-3.5 pr-12 text-sm outline-none transition focus-visible:border-brand focus-visible:ring-2 focus-visible:ring-brand/20"
-                />
-                <button type="button" onClick={() => setShowPassword((current) => !current)} aria-label={showPassword ? "Hide new password" : "Show new password"} aria-pressed={showPassword} className="absolute inset-y-0 right-2 inline-flex size-10 items-center justify-center self-center rounded-xl text-muted-foreground transition hover:bg-secondary hover:text-foreground focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand">
-                  {showPassword ? <EyeOff aria-hidden="true" /> : <Eye aria-hidden="true" />}
-                </button>
-              </span>
-            </label>
-            <label className="block text-sm font-semibold text-foreground" htmlFor="confirm-password">
-              Confirm new password
-              <span className="relative mt-2 block">
-                <input
-                  id="confirm-password"
-                  required
-                  minLength={8}
-                  type={showConfirm ? "text" : "password"}
-                  value={confirm}
-                  onChange={(event) => setConfirm(event.target.value)}
-                  autoComplete="new-password"
-                  className="w-full rounded-2xl border border-input bg-background px-4 py-3.5 pr-12 text-sm outline-none transition focus-visible:border-brand focus-visible:ring-2 focus-visible:ring-brand/20"
-                />
-                <button type="button" onClick={() => setShowConfirm((current) => !current)} aria-label={showConfirm ? "Hide confirmation password" : "Show confirmation password"} aria-pressed={showConfirm} className="absolute inset-y-0 right-2 inline-flex size-10 items-center justify-center self-center rounded-xl text-muted-foreground transition hover:bg-secondary hover:text-foreground focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand">
-                  {showConfirm ? <EyeOff aria-hidden="true" /> : <Eye aria-hidden="true" />}
-                </button>
-              </span>
-            </label>
-            {message ? <p role="alert" aria-live="assertive" className="rounded-2xl border border-destructive/15 bg-destructive/5 px-4 py-3 text-sm font-medium text-destructive">{message}</p> : null}
-            <PrimaryButton type="submit" disabled={loading} className="min-h-12 rounded-2xl">
-              {loading ? <><LoaderCircle aria-hidden="true" className="size-4 animate-spin" />Updating password...</> : "Update password"}
-            </PrimaryButton>
-          </form>
-        )}
-      </section>
-    </main>
+  return (
+    <AuthPage title="Choose a new password" subtitle={ready === "ready" && !updated ? `For ${accountEmail}` : undefined}>
+      {ready === "checking" ? (
+        <p role="status" className="flex items-center gap-2 rounded-2xl bg-secondary px-4 py-3 text-sm font-medium text-muted-foreground">
+          <LoaderCircle aria-hidden="true" className="size-4 animate-spin" />Checking your secure reset link...
+        </p>
+      ) : ready === "expired" ? (
+        <>
+          <AuthAlert tone="error">This email link has expired or was already used. Each link works once, and only the newest email is valid. If you were resetting your password, get a new link below. If you were confirming your email, just log in.</AuthAlert>
+          <a href="/forgot-password" className="doors-press mt-6 flex h-14 items-center justify-center rounded-2xl bg-brand px-5 text-base font-bold text-brand-foreground">Send me a new reset link</a>
+          <a href="/?auth=login" className="mt-4 block rounded-sm text-center text-sm font-semibold text-brand hover:underline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand">Back to login</a>
+        </>
+      ) : updated ? (
+        <AuthAlert tone="success">Password updated. Redirecting to login...</AuthAlert>
+      ) : (
+        <form onSubmit={handleSubmit} className="flex flex-col gap-5">
+          <AuthField label="New password" id="new-password" required minLength={8} type={showPassword ? "text" : "password"} value={password} onChange={(event) => setPassword(event.target.value)} autoComplete="new-password" trailing={eye(showPassword, () => setShowPassword((c) => !c), showPassword ? "Hide new password" : "Show new password")} />
+          <AuthField label="Confirm new password" id="confirm-password" required minLength={8} type={showConfirm ? "text" : "password"} value={confirm} onChange={(event) => setConfirm(event.target.value)} autoComplete="new-password" trailing={eye(showConfirm, () => setShowConfirm((c) => !c), showConfirm ? "Hide confirmation password" : "Show confirmation password")} />
+          {message ? <AuthAlert tone="error">{message}</AuthAlert> : null}
+          <AuthButton type="submit" busy={loading} busyLabel="Updating password...">Update password</AuthButton>
+        </form>
+      )}
+    </AuthPage>
   )
 }
