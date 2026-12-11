@@ -53,7 +53,7 @@ function Eyebrow({ children, tone = "red" }: { children: ReactNode; tone?: "red"
 
 function Cta({ children, onClick, href, variant = "red", className }: { children: ReactNode; onClick?: () => void; href?: string; variant?: "red" | "dark" | "ghost" | "white"; className?: string }) {
   const cls = cn(
-    "group inline-flex min-h-13 items-center justify-center gap-2 rounded-2xl px-6 text-[15px] font-extrabold transition-all duration-200 hover:-translate-y-0.5 active:translate-y-0 active:scale-[0.98]",
+    "group inline-flex min-h-13 items-center justify-center gap-2 rounded-2xl px-6 text-[15px] font-extrabold transition-[transform,box-shadow,background-color,color] duration-200 ease-[cubic-bezier(0.23,1,0.32,1)] hover:-translate-y-0.5 active:translate-y-0 active:scale-[0.97]",
     variant === "red" && "bg-[#D71920] text-white shadow-[0_14px_28px_-14px_rgb(215_25_32/0.9)] hover:bg-[#BF141B]",
     variant === "dark" && "bg-[#171717] text-white hover:bg-black",
     variant === "ghost" && "border-2 border-[#171717] text-[#171717] hover:bg-[#171717] hover:text-white",
@@ -164,9 +164,9 @@ export function LandingPage({ appLinks = false }: { appLinks?: boolean } = {}) {
     gsap.registerPlugin(ScrollTrigger)
     const mm = gsap.matchMedia()
     mm.add("(prefers-reduced-motion: no-preference)", () => {
-      gsap.from("[data-hero-line]", { yPercent: 105, opacity: 0, duration: 0.9, ease: "power4.out", stagger: 0.09 })
-      gsap.from("[data-hero-fade]", { y: 18, opacity: 0, duration: 0.7, ease: "power3.out", stagger: 0.08, delay: 0.35 })
-      gsap.from(".hero-art", { scale: 0.92, opacity: 0, duration: 1, ease: "back.out(1.4)", delay: 0.15 })
+      gsap.from("[data-hero-line]", { yPercent: 105, opacity: 0, duration: 0.7, ease: "power4.out", stagger: 0.07 })
+      gsap.from("[data-hero-fade]", { y: 18, opacity: 0, duration: 0.55, ease: "power4.out", stagger: 0.06, delay: 0.25 })
+      gsap.from(".hero-art", { scale: 0.95, opacity: 0, duration: 0.7, ease: "power4.out", delay: 0.1 })
 
       gsap.to(".bike-wheel-back", { rotation: 360, svgOrigin: "170 396", repeat: -1, ease: "none", duration: 0.9 })
       gsap.to(".bike-wheel-front", { rotation: 360, svgOrigin: "424 396", repeat: -1, ease: "none", duration: 0.9 })
@@ -182,15 +182,15 @@ export function LandingPage({ appLinks = false }: { appLinks?: boolean } = {}) {
       gsap.to(".marquee-track", { xPercent: -50, duration: 28, repeat: -1, ease: "none" })
 
       // Scroll reveals (no pinning, no scroll hijacking).
-      gsap.set("[data-reveal]", { y: 36, opacity: 0 })
+      gsap.set("[data-reveal]", { y: 24, opacity: 0 })
       ScrollTrigger.batch("[data-reveal]", {
         start: "top 90%",
         once: true,
-        onEnter: (els) => gsap.to(els, { y: 0, opacity: 1, duration: 0.8, ease: "power3.out", stagger: 0.09, overwrite: true }),
+        onEnter: (els) => gsap.to(els, { y: 0, opacity: 1, duration: 0.6, ease: "power4.out", stagger: 0.06, overwrite: true }),
       })
       gsap.to(".route-dash", { strokeDashoffset: -48, duration: 1.8, repeat: -1, ease: "none" })
       gsap.from(".community-node", {
-        scale: 0, transformOrigin: "50% 50%", duration: 0.6, ease: "back.out(2)", stagger: 0.12,
+        scale: 0.6, transformOrigin: "50% 50%", duration: 0.5, ease: "power4.out", stagger: 0.08,
         scrollTrigger: { trigger: "#community", start: "top 70%", once: true },
       })
     })
@@ -416,7 +416,7 @@ function Experience() {
         </div>
         <div className="mt-12 grid gap-4 md:grid-cols-3">
           {cards.map((c) => (
-            <article key={c.label} data-reveal className={cn("group relative flex min-h-[420px] flex-col overflow-hidden rounded-[28px] p-6 transition-transform duration-300 hover:-translate-y-1.5 hover:rotate-[-0.6deg]", c.bg)}>
+            <article key={c.label} data-reveal className={cn("group relative flex min-h-[420px] flex-col overflow-hidden rounded-[28px] p-6 transition-transform duration-200 ease-[cubic-bezier(0.23,1,0.32,1)] hover:-translate-y-1.5 hover:rotate-[-0.6deg]", c.bg)}>
               <Chrome tone={c.tone} label={c.label} />
               <div className="flex flex-1 items-center justify-center py-6 transition-transform duration-500 group-hover:scale-105">{c.art}</div>
               <h3 className="font-display text-2xl font-extrabold tracking-tight">{c.title}</h3>
@@ -518,7 +518,7 @@ function HowItWorks({ paused }: { paused: boolean }) {
                     type="button"
                     onClick={() => { setAuto(false); setStep(i) }}
                     aria-pressed={on}
-                    className={cn("relative flex w-full items-center gap-4 overflow-hidden rounded-3xl p-4 text-left transition-all duration-300", on ? "bg-white shadow-[0_18px_40px_-24px_rgb(23_23_23/0.4)]" : "hover:bg-white/60")}
+                    className={cn("relative flex w-full items-center gap-4 overflow-hidden rounded-3xl p-4 text-left transition-[background-color,box-shadow] duration-200", on ? "bg-white shadow-[0_18px_40px_-24px_rgb(23_23_23/0.4)]" : "hover:bg-white/60")}
                   >
                     <span className={cn("flex size-12 shrink-0 items-center justify-center rounded-2xl font-display text-lg font-extrabold transition-colors", on ? "bg-[#D71920] text-white" : "bg-white text-[#171717]")}>{on ? <Icon aria-hidden="true" className="size-5" /> : i + 1}</span>
                     <span>
@@ -899,7 +899,7 @@ function FinalCta({ onWaitlist, onVendor, onRider }: { onWaitlist: () => void; o
         </div>
         <div className="relative mt-10 grid gap-3 md:grid-cols-3">
           {tiles.map((t) => (
-            <button key={t.title} type="button" onClick={t.onClick} className={cn("group flex min-h-40 flex-col justify-between rounded-3xl p-5 text-left transition-transform duration-300 hover:-translate-y-1.5 active:scale-[0.98]", t.cls)}>
+            <button key={t.title} type="button" onClick={t.onClick} className={cn("group flex min-h-40 flex-col justify-between rounded-3xl p-5 text-left transition-transform duration-200 ease-[cubic-bezier(0.23,1,0.32,1)] hover:-translate-y-1.5 active:scale-[0.97]", t.cls)}>
               <Chrome tone={t.tone} />
               <span>
                 <span className="flex items-center justify-between gap-3 font-display text-xl font-extrabold leading-tight tracking-tight">{t.title}<ArrowRight aria-hidden="true" className="size-5 shrink-0 transition-transform group-hover:translate-x-1" /></span>

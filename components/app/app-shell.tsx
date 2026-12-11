@@ -185,7 +185,7 @@ export function AppShell() {
             showNav && "pb-2 lg:pb-0",
           )}
         >
-          <div className={cn("mx-auto min-h-full w-full", showDesktopNav && "max-w-[1280px]")}>
+          <div className={cn("doors-fade-in mx-auto min-h-full w-full", showDesktopNav && "max-w-[1280px]")}>
             {content}
           </div>
         </main>
