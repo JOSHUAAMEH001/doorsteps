@@ -8,8 +8,9 @@ import {
   type EditorProduct, type EditorVendor, type ProductInput, type VendorInput,
 } from "@/app/actions/store-editor"
 import { STORE_CATEGORIES } from "@/lib/store-categories"
-import { uploadMenuMedia, MAX_VIDEO_MB, MAX_VIDEO_SECONDS, type MediaKind } from "@/lib/menu-media"
+import { uploadEditedPhoto, uploadMenuMedia, MAX_VIDEO_MB, MAX_VIDEO_SECONDS, type MediaKind } from "@/lib/menu-media"
 import { CatalogImage } from "@/components/app/catalog-image"
+import { ImageEditor } from "@/components/dashboard/image-editor"
 import { ActionButton, Badge, EmptyState, ErrorBanner, ListSkeleton, Panel, SearchInput, naira } from "@/components/dashboard/kit"
 import { cn } from "@/lib/utils"
 
@@ -238,8 +239,28 @@ function ProductsPanel({ vendorId, products, loading, error, editing, setEditing
   notify: Notify; reload: () => Promise<void>
 }) {
   const [toggling, setToggling] = useState<string | null>(null)
+  const [query, setQuery] = useState("")
+  const [filter, setFilter] = useState<"all" | "live" | "draft" | "hidden">("all")
+  const [limit, setLimit] = useState(30)
+  const isDraft = (p: EditorProduct) => Number(p.price) <= 0
+  const visible = useMemo(() => {
+    const q = query.trim().toLowerCase()
+    return products.filter((p) => {
+      if (filter === "live" && !p.is_available) return false
+      if (filter === "draft" && !(isDraft(p) && !p.is_available)) return false
+      if (filter === "hidden" && !(p.is_available === false && !isDraft(p))) return false
+      return !q || p.name.toLowerCase().includes(q) || (p.category ?? "").toLowerCase().includes(q)
+    })
+  }, [products, query, filter])
+  const counts = useMemo(() => ({
+    all: products.length,
+    live: products.filter((p) => p.is_available).length,
+    draft: products.filter((p) => !p.is_available && Number(p.price) <= 0).length,
+    hidden: products.filter((p) => !p.is_available && Number(p.price) > 0).length,
+  }), [products])
 
   async function toggle(p: EditorProduct) {
+    if (!p.is_available && isDraft(p)) { notify("Set a price above ₦0 first (tap Edit), then make it available.", "error"); return }
     setToggling(p.id)
     const res = await adminSaveProduct(vendorId, p.id, { ...p, is_available: !p.is_available })
     setToggling(null)
@@ -258,11 +279,21 @@ function ProductsPanel({ vendorId, products, loading, error, editing, setEditing
       {editing?.id === "new" ? (
         <div className="border-b border-border p-4"><ProductEditor vendorId={vendorId} product={null} editing={editing} setEditing={setEditing} notify={notify} reload={reload} /></div>
       ) : null}
+      {products.length > 8 ? (
+        <div className="space-y-2 border-b border-border p-3">
+          <input value={query} onChange={(e) => { setQuery(e.target.value); setLimit(30) }} placeholder="Search products or sections" aria-label="Search products" className={inputClass} />
+          <div className="no-scrollbar flex gap-2 overflow-x-auto">
+            {([["all", "All"], ["live", "Available"], ["draft", "Drafts (no price)"], ["hidden", "Sold out"]] as const).map(([key, label]) => (
+              <button key={key} type="button" aria-pressed={filter === key} onClick={() => { setFilter(key); setLimit(30) }} className={cn("whitespace-nowrap rounded-full px-3.5 py-1.5 text-xs font-bold", filter === key ? "bg-foreground text-background" : "bg-secondary text-muted-foreground")}>{label} · {counts[key]}</button>
+            ))}
+          </div>
+        </div>
+      ) : null}
       {loading ? <div className="p-4"><ListSkeleton rows={3} /></div> : products.length === 0 && editing?.id !== "new" ? (
         <EmptyState icon={Store} title="No products yet" body="Add the first product customers can order." />
       ) : (
         <ul>
-          {products.map((p) => (
+          {visible.slice(0, limit).map((p) => (
             <li key={p.id} className="border-b border-border last:border-0">
               {editing?.id === p.id ? (
                 <div className="p-4"><ProductEditor vendorId={vendorId} product={p} editing={editing} setEditing={setEditing} notify={notify} reload={reload} /></div>
@@ -279,7 +310,7 @@ function ProductsPanel({ vendorId, products, loading, error, editing, setEditing
                   </div>
                   <div className="flex shrink-0 flex-col items-end gap-2">
                     <button type="button" role="switch" aria-checked={p.is_available} aria-label={`${p.name} available`} disabled={toggling === p.id} onClick={() => void toggle(p)} className="disabled:opacity-50">
-                      <Badge tone={p.is_available ? "success" : "neutral"}>{toggling === p.id ? "Saving…" : p.is_available ? "Available" : "Sold out"}</Badge>
+                      <Badge tone={p.is_available ? "success" : "neutral"}>{toggling === p.id ? "Saving…" : p.is_available ? "Available" : isDraft(p) ? "Draft · set price" : "Sold out"}</Badge>
                     </button>
                     <button type="button" onClick={() => setEditing({ id: p.id, draft: toProductDraft(p) })} className="inline-flex items-center gap-1 text-xs font-bold text-brand hover:underline">
                       <Pencil aria-hidden="true" className="size-3" />Edit
@@ -291,6 +322,12 @@ function ProductsPanel({ vendorId, products, loading, error, editing, setEditing
           ))}
         </ul>
       )}
+      {!loading && visible.length === 0 && products.length > 0 ? <p className="p-6 text-center text-sm text-muted-foreground">No products match.</p> : null}
+      {visible.length > limit ? (
+        <div className="border-t border-border p-3 text-center">
+          <button type="button" onClick={() => setLimit((n) => n + 30)} className="text-sm font-bold text-brand hover:underline">Show more ({visible.length - limit} left)</button>
+        </div>
+      ) : null}
     </Panel>
   )
 }
@@ -303,9 +340,12 @@ function ProductEditor({ vendorId, product, editing, setEditing, notify, reload 
 }) {
   const [busy, setBusy] = useState(false)
   const draft = editing.draft
+  const rootRef = useRef<HTMLDivElement>(null)
+  useEffect(() => { rootRef.current?.scrollIntoView({ block: "start", behavior: "smooth" }) }, [])
   const set = <K extends keyof ProductDraft>(k: K, v: ProductDraft[K]) => setEditing({ ...editing, draft: { ...draft, [k]: v } })
 
   async function save() {
+    if (draft.is_available && !(Number(draft.price) > 0)) { notify("Set a price above ₦0 before making this product available.", "error"); return }
     setBusy(true)
     const input: ProductInput = {
       name: draft.name,
@@ -325,7 +365,7 @@ function ProductEditor({ vendorId, product, editing, setEditing, notify, reload 
   }
 
   return (
-    <div className="flex flex-col gap-3">
+    <div ref={rootRef} className="flex scroll-mt-20 flex-col gap-3">
       <div className="flex items-center justify-between">
         <p className="text-sm font-extrabold">{product ? `Edit ${product.name}` : "New product"}</p>
         <button type="button" onClick={() => setEditing(null)} aria-label="Cancel" className="rounded-lg p-1.5 text-muted-foreground hover:bg-secondary"><X aria-hidden="true" className="size-4" /></button>
@@ -360,8 +400,18 @@ function MediaField({ kind, label, hint, url, vendorId, onChange, notify, wide =
 }) {
   const input = useRef<HTMLInputElement>(null)
   const [uploading, setUploading] = useState(false)
+  const [editing, setEditing] = useState<Blob | null>(null)
+  async function uploadEdited(photo: Blob) {
+    setEditing(null)
+    setUploading(true)
+    const res = await uploadEditedPhoto(photo, vendorId)
+    setUploading(false)
+    if ("error" in res) notify(res.error, "error")
+    else onChange(res.url)
+  }
   async function pick(file: File | undefined) {
     if (!file) return
+    if (kind === "photo" && !wide) { setEditing(file); return }
     setUploading(true)
     const res = await uploadMenuMedia(file, kind, vendorId)
     setUploading(false)
@@ -393,6 +443,7 @@ function MediaField({ kind, label, hint, url, vendorId, onChange, notify, wide =
         </div>
       ) : null}
       <input ref={input} type="file" accept={kind === "photo" ? "image/*" : "video/mp4,video/quicktime,video/webm,video/*"} className="sr-only" tabIndex={-1} aria-label={`Choose ${label}`} onChange={(e) => { void pick(e.target.files?.[0]); e.target.value = "" }} />
+      {editing ? <ImageEditor source={editing} onCancel={() => setEditing(null)} onDone={(b) => void uploadEdited(b)} /> : null}
     </div>
   )
 }
