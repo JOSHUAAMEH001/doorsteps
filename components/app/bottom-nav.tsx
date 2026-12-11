@@ -28,23 +28,23 @@ export function BottomNav() {
               type="button"
               onClick={() => navigate(item.screen)}
               aria-current={active ? "page" : undefined}
-              className="relative flex flex-1 flex-col items-center gap-1 rounded-2xl py-2.5 transition-colors hover:bg-secondary focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand"
+              className="relative flex flex-1 flex-col items-center gap-1 rounded-2xl py-2.5 transition-[color,background-color,scale] duration-150 ease-[cubic-bezier(0.23,1,0.32,1)] hover:bg-secondary focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand"
             >
               <span className="relative">
                 <Icon
                   className={cn(
-                    "h-[22px] w-[22px] transition-colors",
-                    active ? "text-brand" : "text-muted-foreground",
+                    "h-[22px] w-[22px] transition-[color,transform] duration-200 ease-[cubic-bezier(0.23,1,0.32,1)]",
+                    active ? "-translate-y-px scale-110 text-brand" : "text-muted-foreground",
                   )}
                   strokeWidth={active ? 2.4 : 2}
                 />
                 {item.screen === "cart" && cartCount > 0 ? (
-                  <span className="absolute -right-2 -top-1.5 flex h-4 min-w-4 items-center justify-center rounded-full bg-brand px-1 text-[10px] font-bold text-brand-foreground">
+                  <span key={cartCount} className="doors-pop absolute -right-2 -top-1.5 flex h-4 min-w-4 items-center justify-center rounded-full bg-brand px-1 text-[10px] font-bold text-brand-foreground">
                     {cartCount}
                   </span>
                 ) : null}
                 {item.screen === "notifications" && unread > 0 ? (
-                  <span aria-label={`${unread} unread`} className="absolute -right-2 -top-1.5 flex h-4 min-w-4 items-center justify-center rounded-full bg-brand px-1 text-[10px] font-bold text-brand-foreground">
+                  <span key={unread} aria-label={`${unread} unread`} className="doors-pop absolute -right-2 -top-1.5 flex h-4 min-w-4 items-center justify-center rounded-full bg-brand px-1 text-[10px] font-bold text-brand-foreground">
                     {unread > 9 ? "9+" : unread}
                   </span>
                 ) : null}
