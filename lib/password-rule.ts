@@ -3,7 +3,7 @@
  * ("Minimum password length" and "Password requirements: lowercase, uppercase, digits and symbols").
  * Logging in is never limited by this, so people with older passwords can still sign in.
  */
-export const MIN_PASSWORD_LENGTH = 8
+export const MIN_PASSWORD_LENGTH = 10
 
 export const PASSWORD_HINT = `Use ${MIN_PASSWORD_LENGTH}+ characters with a capital letter, a small letter, a number and a symbol.`
 
