@@ -133,7 +133,7 @@ export function VendorScreen() {
         ) : null}
         <div className="mt-4 grid grid-cols-3 gap-2">
           <InfoStat icon={Star} label={vendor.rating === null ? "No rating" : String(vendor.rating)} sub="Rating" />
-          <InfoStat icon={Clock} label={vendor.deliveryMins === null ? "Not listed" : `${vendor.deliveryMins} min`} sub="Delivery" />
+          <InfoStat icon={Clock} label={vendor.deliveryMins === null ? "Not listed" : `About ${vendor.deliveryMins} min`} sub="Delivery" />
           <InfoStat icon={Bike} label="Delivery" sub="Fee shown at checkout" />
         </div>
 
