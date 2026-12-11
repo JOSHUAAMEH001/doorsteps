@@ -1,6 +1,7 @@
 "use server"
 
 import { isNigeriaCoordinate } from "@/lib/geo"
+import { createClient } from "@/lib/supabase/server"
 
 export type ReverseGeocodeResult = { ok: true; address: string } | { ok: false }
 
@@ -36,8 +37,27 @@ function shortAddress(name: string | undefined, address: NominatimAddress | unde
  * Runs on the server so the request carries our identifying headers. Never throws: on any
  * failure the delivery screen falls back to "Pinned location near ESUT Agbani".
  */
+// Best-effort throttle per signed-in user (per server instance): stops one account hammering the map provider.
+const recent = new Map<string, number[]>()
+const LIMIT = 20
+const WINDOW_MS = 60_000
+
+function allowed(userId: string) {
+  const now = Date.now()
+  const hits = (recent.get(userId) ?? []).filter((t) => now - t < WINDOW_MS)
+  if (hits.length >= LIMIT) { recent.set(userId, hits); return false }
+  hits.push(now)
+  recent.set(userId, hits)
+  if (recent.size > 2000) for (const key of recent.keys()) { recent.delete(key); break }
+  return true
+}
+
 export async function reverseGeocode(lat: number, lng: number): Promise<ReverseGeocodeResult> {
-  if (!isNigeriaCoordinate(lat, lng)) return { ok: false }
+  if (typeof lat !== "number" || typeof lng !== "number" || !isNigeriaCoordinate(lat, lng)) return { ok: false }
+  // Only signed-in people placing an order need this; anonymous callers are refused.
+  const supabase = await createClient()
+  const { data: { user } } = await supabase.auth.getUser()
+  if (!user || !allowed(user.id)) return { ok: false }
   const url = new URL(NOMINATIM_URL)
   url.search = new URLSearchParams({
     format: "jsonv2",

@@ -116,6 +116,8 @@ interface PendingCartReplace {
 
 /** Screens that are never kept in the back stack (leaving them replaces the history entry). */
 const TRANSIENT_SCREENS = new Set<Screen>(["splash", "onboarding", "auth"])
+/** Screens that only make sense when signed in; signed-out visitors are sent to login instead. */
+const SIGNED_IN_ONLY = new Set<Screen>(["orders", "tracking", "success", "notifications", "vendorDashboard", "riderDashboard", "adminDashboard", "adminOrders"])
 const CART_STORAGE_KEY = "doors-cart"
 
 /** What we store in window.history.state for each in-app screen. */
@@ -293,14 +295,16 @@ export function AppProvider({ children, initialScreen = "splash", initialParams 
   const indexRef = useRef(0)
   const cartRef = useRef(cart)
   const signedInRef = useRef(isSignedIn)
+  const authCheckedRef = useRef(authChecked)
   const deliveryRef = useRef(deliveryDetails)
   useLayoutEffect(() => {
     screenRef.current = screen
     paramsRef.current = params
     cartRef.current = cart
     signedInRef.current = isSignedIn
+    authCheckedRef.current = authChecked
     deliveryRef.current = deliveryDetails
-  }, [screen, params, cart, isSignedIn, deliveryDetails])
+  }, [screen, params, cart, isSignedIn, authChecked, deliveryDetails])
 
   const show = useCallback((next: Screen, nextParams: NavParams, index: number) => {
     screenRef.current = next
@@ -388,6 +392,8 @@ export function AppProvider({ children, initialScreen = "splash", initialParams 
       let targetParams = state.params ?? {}
       // A signed-in user never goes Back to the splash/intro/login screens.
       if (signedIn && TRANSIENT_SCREENS.has(target)) target = "home"
+      // Signed out (and the check has finished): never show a protected screen again via Back.
+      if (!signedIn && authCheckedRef.current && SIGNED_IN_ONLY.has(target)) target = "auth"
       // Checkout steps only make sense with something in the cart.
       if ((target === "delivery" || target === "payment") && cartRef.current.length === 0) target = "home"
       else if (target === "payment" && !deliveryRef.current) target = "delivery"
@@ -398,10 +404,17 @@ export function AppProvider({ children, initialScreen = "splash", initialParams 
       show(target, targetParams, state.idx)
     }
 
+    // A page restored from the browser's back/forward cache (e.g. Back after logout) keeps old
+    // in-memory state, so reload it and let the server decide who is signed in.
+    function onPageShow(event: PageTransitionEvent) {
+      if (event.persisted) window.location.reload()
+    }
+    window.addEventListener("pageshow", onPageShow)
     window.addEventListener("popstate", onPopState)
     return () => {
       window.clearTimeout(setupTimer)
       window.removeEventListener("popstate", onPopState)
+      window.removeEventListener("pageshow", onPageShow)
     }
   }, [show])
 
