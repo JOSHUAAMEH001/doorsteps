@@ -1,13 +1,8 @@
 import { createAdminClient } from "@/lib/supabase/admin"
 import { decidePayment, verifySquadTransaction } from "@/lib/squad"
+import type { ConfirmOutcome } from "@/lib/payments/types"
 
-export type ConfirmOutcome =
-  | { state: "paid"; orderCode: string; alreadyPaid: boolean }
-  | { state: "pending"; orderCode: string | null }
-  | { state: "not_paid"; orderCode: string | null; squadStatus: string }
-  | { state: "unknown_reference" }
-  | { state: "needs_review"; orderCode: string | null; detail: string }
-  | { state: "error"; detail: string }
+export type { ConfirmOutcome }
 
 /**
  * Confirms an online payment for the order that holds this Squad reference.
@@ -30,13 +25,13 @@ export async function confirmSquadPayment(transactionRef: string): Promise<Confi
   const checked = await verifySquadTransaction(transactionRef)
   if (!checked.ok) {
     return checked.notFound
-      ? { state: "not_paid", orderCode: order.order_code, squadStatus: "Not started" }
+      ? { state: "not_paid", orderCode: order.order_code, providerStatus: "Not started" }
       : { state: "error", detail: checked.reason }
   }
 
   const decision = decidePayment(checked.verification, { total: Number(order.total), paymentReference: order.payment_reference })
   if (decision.result === "pending") return { state: "pending", orderCode: order.order_code }
-  if (decision.result === "not_paid") return { state: "not_paid", orderCode: order.order_code, squadStatus: decision.status }
+  if (decision.result === "not_paid") return { state: "not_paid", orderCode: order.order_code, providerStatus: decision.status }
   if (decision.result === "mismatch") {
     console.error(`[squad] payment needs review order=${order.order_code} ref=${transactionRef}: ${decision.detail}`)
     return { state: "needs_review", orderCode: order.order_code, detail: decision.detail }

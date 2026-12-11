@@ -15,13 +15,13 @@ import { TransferDetails } from "@/components/app/transfer-details"
 type MethodOption = { id: PaymentMethod; label: string; desc: string; icon: typeof Banknote }
 
 /**
- * "Pay online" (stored as payment_method "card") opens Squad by GTCO's hosted payment page:
- * card, bank transfer or USSD. DOORS never collects card numbers or CVVs on its own form.
- * It only appears when the server has a Squad key and can record verified payments.
+ * "Pay online" (stored as payment_method "card") opens the gateway's hosted payment page
+ * (Monnify or Squad): card, bank transfer or USSD. DOORS never collects card numbers or CVVs on its own form.
+ * It only appears when the server has gateway keys and can record verified payments.
  */
-function paymentMethods(onlineEnabled: boolean): MethodOption[] {
+function paymentMethods(onlineEnabled: boolean, providerLabel: string | null): MethodOption[] {
   return [
-    ...(onlineEnabled ? [{ id: "card" as const, label: "Pay online", desc: "Card, bank transfer or USSD · secured by Squad (GTCO)", icon: CreditCard }] : []),
+    ...(onlineEnabled ? [{ id: "card" as const, label: "Pay online", desc: `Card, bank transfer or USSD${providerLabel ? ` · secured by ${providerLabel}` : ""}`, icon: CreditCard }] : []),
     { id: "cod", label: "Cash on Delivery", desc: "Pay the rider when it arrives", icon: Banknote },
     ...(TRANSFER_ACCOUNT ? [{ id: "transfer" as const, label: "Bank Transfer", desc: "Transfer to our account", icon: Building2 }] : []),
   ]
@@ -49,7 +49,7 @@ export function PaymentScreen() {
     vendors,
   } = useApp()
   const { data: online, isLoading: onlineLoading } = useSWR("online-payment-status", () => getOnlinePaymentStatus(), { revalidateOnFocus: false })
-  const methods = useMemo(() => paymentMethods(Boolean(online?.enabled)), [online?.enabled])
+  const methods = useMemo(() => paymentMethods(Boolean(online?.enabled), online?.providerLabel ?? null), [online?.enabled, online?.providerLabel])
   const [error, setError] = useState("")
   const [submitting, setSubmitting] = useState(false)
   // One id per checkout attempt: retries and double taps return the same order, never a second one.
@@ -114,7 +114,7 @@ export function PaymentScreen() {
         {paymentMethod === "transfer" && TRANSFER_ACCOUNT ? <TransferDetails /> : null}
         {paymentMethod === "card" ? (
           <p className="rounded-2xl border border-border bg-card px-4 py-3 text-xs text-muted-foreground">
-            You&apos;ll be taken to Squad&apos;s secure payment page to pay by card, bank transfer or USSD, then brought back here.
+            You&apos;ll be taken to {online?.providerLabel ?? "our payment partner"}&apos;s secure payment page to pay by card, bank transfer or USSD, then brought back here.
             {online?.sandbox ? <span className="mt-1 block font-semibold text-warning-strong">Test mode: no real money is charged.</span> : null}
           </p>
         ) : null}
@@ -203,7 +203,7 @@ export function PaymentScreen() {
               return
             }
             if (paymentMethod === "card") {
-              // The order is saved unpaid; the restaurant only sees it once Squad confirms payment.
+              // The order is saved unpaid; the restaurant only sees it once the gateway confirms payment.
               let started: Awaited<ReturnType<typeof startOnlinePayment>>
               try {
                 started = await startOnlinePayment(result.orderCode)

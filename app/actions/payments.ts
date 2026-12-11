@@ -3,26 +3,33 @@
 import { headers } from "next/headers"
 import { createClient } from "@/lib/supabase/server"
 import { createAdminClient } from "@/lib/supabase/admin"
-import { initiateSquadPayment, isSquadConfigured, isSquadSandbox, nairaToKobo, newTransactionRef } from "@/lib/squad"
-import { confirmSquadPayment, type ConfirmOutcome } from "@/lib/payments/squad-confirm"
+import { initiateSquadPayment, nairaToKobo, newTransactionRef } from "@/lib/squad"
+import { initiateMonnifyPayment, newMonnifyReference } from "@/lib/monnify"
+import { activeProvider, confirmOnlinePayment, isProviderSandbox, PROVIDER_LABEL } from "@/lib/payments/provider"
+import type { ConfirmOutcome } from "@/lib/payments/types"
 
 const SITE_URL = "https://www.doorsteps.com.ng"
 
-/** Whether checkout can offer "Pay online" (Squad key set and server can record payments). */
-export async function getOnlinePaymentStatus(): Promise<{ enabled: boolean; sandbox: boolean }> {
-  const enabled = isSquadConfigured() && createAdminClient() !== null
-  return { enabled, sandbox: enabled && isSquadSandbox() }
+/** Whether checkout can offer "Pay online" (a gateway is configured and the server can record payments). */
+export async function getOnlinePaymentStatus(): Promise<{ enabled: boolean; sandbox: boolean; providerLabel: string | null }> {
+  const provider = activeProvider()
+  const enabled = provider !== null && createAdminClient() !== null
+  return {
+    enabled,
+    sandbox: enabled && provider !== null && isProviderSandbox(provider),
+    providerLabel: enabled && provider ? PROVIDER_LABEL[provider] : null,
+  }
 }
 
-/** Where Squad sends the customer back to: this site only, never an arbitrary host. */
+/** Where the gateway sends the customer back to: this site only, never an arbitrary host. */
 async function returnOrigin() {
   const h = await headers()
   const origin = h.get("origin") ?? ""
   if (/^https:\/\/(www\.)?doorsteps\.com\.ng$/.test(origin)) return origin
   if (/^https:\/\/[a-z0-9-]+\.vercel\.app$/.test(origin) && process.env.VERCEL_ENV !== "production") return origin
-  // Local development, or local tests against a mock Squad API.
+  // Local development, or local tests against a mock gateway API.
   const local = /^http:\/\/(localhost|127\.0\.0\.1)(:\d+)?$/.test(origin)
-  if (local && (process.env.NODE_ENV !== "production" || process.env.SQUAD_API_BASE_URL)) return origin
+  if (local && (process.env.NODE_ENV !== "production" || process.env.SQUAD_API_BASE_URL || process.env.MONNIFY_API_BASE_URL)) return origin
   return SITE_URL
 }
 
@@ -33,7 +40,8 @@ export type StartPaymentResult = { ok: true; checkoutUrl: string } | { ok: false
  * The amount is always the order total stored in the database, never a number from the browser.
  */
 export async function startOnlinePayment(orderCode: string): Promise<StartPaymentResult> {
-  if (!isSquadConfigured()) return { ok: false, message: "Online payment isn't available right now. Please choose another payment method." }
+  const provider = activeProvider()
+  if (!provider) return { ok: false, message: "Online payment isn't available right now. Please choose another payment method." }
   const admin = createAdminClient()
   if (!admin) return { ok: false, message: "Online payment isn't available right now. Please choose another payment method." }
 
@@ -50,7 +58,7 @@ export async function startOnlinePayment(orderCode: string): Promise<StartPaymen
     .eq("user_id", user.id)
     .maybeSingle()
   if (error) {
-    console.error("[squad] start: order lookup failed", error.code ?? error.message)
+    console.error(`[${provider}] start: order lookup failed`, error.code ?? error.message)
     return { ok: false, message: "We couldn't load your order. Please try again." }
   }
   if (!order) return { ok: false, message: "We couldn't find that order on your account." }
@@ -62,7 +70,8 @@ export async function startOnlinePayment(orderCode: string): Promise<StartPaymen
   if (!Number.isInteger(amountKobo) || amountKobo < 100) return { ok: false, message: "This order total can't be paid online. Please contact support." }
 
   // A fresh reference for every attempt; the order remembers the latest one.
-  const transactionRef = newTransactionRef(order.order_code)
+  // The prefix (DRM for Monnify, DRS for Squad) tells later checks which gateway to ask.
+  const transactionRef = provider === "monnify" ? newMonnifyReference(order.order_code) : newTransactionRef(order.order_code)
   const { data: saved, error: saveError } = await admin
     .from("orders")
     .update({ payment_reference: transactionRef })
@@ -71,29 +80,38 @@ export async function startOnlinePayment(orderCode: string): Promise<StartPaymen
     .select("id")
     .maybeSingle()
   if (saveError || !saved) {
-    console.error("[squad] start: could not save reference", saveError?.message ?? "order changed")
+    console.error(`[${provider}] start: could not save reference`, saveError?.message ?? "order changed")
     return { ok: false, message: "We couldn't start the payment. Please try again." }
   }
 
-  const callbackUrl = `${await returnOrigin()}/payment/squad?ref=${encodeURIComponent(transactionRef)}`
-  const started = await initiateSquadPayment({
-    amountKobo,
-    email: user.email,
-    customerName: order.customer_name ?? "DOORS customer",
-    transactionRef,
-    callbackUrl,
-    orderCode: order.order_code,
-  })
+  const origin = await returnOrigin()
+  const started = provider === "monnify"
+    ? await initiateMonnifyPayment({
+        amountNaira: amountKobo / 100,
+        email: user.email,
+        customerName: order.customer_name ?? "DOORS customer",
+        paymentReference: transactionRef,
+        redirectUrl: `${origin}/payment/monnify?ref=${encodeURIComponent(transactionRef)}`,
+        orderCode: order.order_code,
+      })
+    : await initiateSquadPayment({
+        amountKobo,
+        email: user.email,
+        customerName: order.customer_name ?? "DOORS customer",
+        transactionRef,
+        callbackUrl: `${origin}/payment/squad?ref=${encodeURIComponent(transactionRef)}`,
+        orderCode: order.order_code,
+      })
   if (!started.ok) {
-    console.error(`[squad] start failed order=${order.order_code}: ${started.reason}`)
+    console.error(`[${provider}] start failed order=${order.order_code}: ${started.reason}`)
     return { ok: false, message: "We couldn't open the payment page. Your order is saved; please try again in a moment." }
   }
   return { ok: true, checkoutUrl: started.checkoutUrl }
 }
 
 /**
- * Used by the page Squad redirects back to. Only the order's own customer can check it,
- * and the answer always comes from Squad's verify API, never from the redirect itself.
+ * Used by the page the gateway redirects back to. Only the order's own customer can check it,
+ * and the answer always comes from the gateway's verify API, never from the redirect itself.
  */
 export async function checkOnlinePayment(transactionRef: string): Promise<ConfirmOutcome | { state: "signed_out" }> {
   if (typeof transactionRef !== "string" || !/^[A-Za-z0-9_-]{6,60}$/.test(transactionRef)) return { state: "unknown_reference" }
@@ -107,5 +125,5 @@ export async function checkOnlinePayment(transactionRef: string): Promise<Confir
     .eq("user_id", user.id)
     .maybeSingle()
   if (!own) return { state: "unknown_reference" }
-  return confirmSquadPayment(transactionRef)
+  return confirmOnlinePayment(transactionRef)
 }

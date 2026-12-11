@@ -798,7 +798,7 @@ function PaymentsSection({ d, onConfirmTransfer, onRecheckOnline }: { d: Derived
                           onClick={async () => { setConfirming(o.id); await onRecheckOnline(o); setConfirming(null) }}
                           className="inline-flex min-h-9 items-center rounded-xl border border-border px-3 text-xs font-bold text-foreground disabled:opacity-60"
                         >
-                          {confirming === o.id ? "Checking…" : "Check with Squad"}
+                          {confirming === o.id ? "Checking…" : "Check payment"}
                         </button>
                       ) : <span className="text-xs text-muted-foreground">—</span>}
                     </td>
