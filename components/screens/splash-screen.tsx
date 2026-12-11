@@ -3,6 +3,7 @@
 import { useEffect, useState } from "react"
 import { BrandLogo } from "@/components/brand/logo"
 import { isNativeApp } from "@/lib/native-push"
+import { hasSeenOnboarding } from "@/components/screens/onboarding-screen"
 import { landingScreen, useApp } from "@/lib/store"
 
 export function SplashScreen() {
@@ -15,10 +16,10 @@ export function SplashScreen() {
     return () => clearTimeout(t)
   }, [])
 
-  // Signed-in people go straight into the app; first-time visitors see the intro.
+  // Signed-in people go straight into the app; first-time visitors see the intro, returning signed-out visitors go to login.
   useEffect(() => {
     if (!timeUp || !authChecked) return
-    navigate(isSignedIn ? landingScreen(role, cart.length > 0) : "onboarding")
+    navigate(isSignedIn ? landingScreen(role, cart.length > 0) : hasSeenOnboarding() ? "auth" : "onboarding")
   }, [timeUp, authChecked, isSignedIn, role, cart.length, navigate])
 
   return (
