@@ -25,7 +25,7 @@ export function AuthPage({ title, subtitle, children, footer }: { title: string;
   )
 }
 
-export function AuthField({ label, trailing, className, ...props }: { label: string; trailing?: ReactNode } & InputHTMLAttributes<HTMLInputElement>) {
+export function AuthField({ label, trailing, hint, className, ...props }: { label: string; trailing?: ReactNode; hint?: string } & InputHTMLAttributes<HTMLInputElement>) {
   const id = useId()
   return (
     <div className={className}>
@@ -33,6 +33,7 @@ export function AuthField({ label, trailing, className, ...props }: { label: str
       <div className="relative">
         <input
           id={id}
+          aria-describedby={hint ? `${id}-hint` : undefined}
           {...props}
           className={cn(
             "h-14 w-full rounded-2xl border border-input bg-secondary/60 px-4 text-base font-medium text-foreground outline-none transition placeholder:font-normal placeholder:text-muted-foreground/70 read-only:text-muted-foreground focus-visible:border-brand focus-visible:bg-background focus-visible:ring-4 focus-visible:ring-brand/10",
@@ -41,6 +42,7 @@ export function AuthField({ label, trailing, className, ...props }: { label: str
         />
         {trailing ? <div className="absolute inset-y-0 right-2 flex items-center">{trailing}</div> : null}
       </div>
+      {hint ? <p id={`${id}-hint`} className="mt-2 text-xs leading-relaxed text-muted-foreground">{hint}</p> : null}
     </div>
   )
 }

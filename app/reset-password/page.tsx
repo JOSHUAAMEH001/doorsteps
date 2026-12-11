@@ -3,6 +3,7 @@
 import { useEffect, useRef, useState, type FormEvent } from "react"
 import { useRouter } from "next/navigation"
 import { Eye, EyeOff, LoaderCircle } from "lucide-react"
+import { PASSWORD_HINT, passwordProblem } from "@/lib/password-rule"
 import { AuthAlert, AuthButton, AuthField, AuthPage } from "@/components/auth/auth-ui"
 import { createRecoveryClient } from "@/lib/supabase/client"
 import { clearPendingRecovery } from "@/lib/auth-recovery"
@@ -20,7 +21,7 @@ function getPasswordUpdateErrorMessage(error: unknown) {
     code === "password_too_short" ||
     (message.includes("password") && (message.includes("weak") || message.includes("at least") || message.includes("minimum")))
   ) {
-    return "Choose a stronger password with at least 8 characters."
+    return PASSWORD_HINT
   }
   if (
     code === "session_not_found" ||
@@ -117,7 +118,7 @@ export default function ResetPasswordPage() {
   async function handleSubmit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault()
     if (requestInFlight.current) return
-    if (password.length < 8) { setMessage("Password must be at least 8 characters."); return }
+    { const problem = passwordProblem(password); if (problem) { setMessage(problem); return } }
     if (password !== confirm) { setMessage("Passwords do not match."); return }
 
     requestInFlight.current = true
@@ -165,8 +166,8 @@ export default function ResetPasswordPage() {
         <AuthAlert tone="success">Password updated. Redirecting to login...</AuthAlert>
       ) : (
         <form onSubmit={handleSubmit} className="flex flex-col gap-5">
-          <AuthField label="New password" id="new-password" required minLength={8} type={showPassword ? "text" : "password"} value={password} onChange={(event) => setPassword(event.target.value)} autoComplete="new-password" trailing={eye(showPassword, () => setShowPassword((c) => !c), showPassword ? "Hide new password" : "Show new password")} />
-          <AuthField label="Confirm new password" id="confirm-password" required minLength={8} type={showConfirm ? "text" : "password"} value={confirm} onChange={(event) => setConfirm(event.target.value)} autoComplete="new-password" trailing={eye(showConfirm, () => setShowConfirm((c) => !c), showConfirm ? "Hide confirmation password" : "Show confirmation password")} />
+          <AuthField label="New password" id="new-password" hint={PASSWORD_HINT} required type={showPassword ? "text" : "password"} value={password} onChange={(event) => setPassword(event.target.value)} autoComplete="new-password" trailing={eye(showPassword, () => setShowPassword((c) => !c), showPassword ? "Hide new password" : "Show new password")} />
+          <AuthField label="Confirm new password" id="confirm-password" required type={showConfirm ? "text" : "password"} value={confirm} onChange={(event) => setConfirm(event.target.value)} autoComplete="new-password" trailing={eye(showConfirm, () => setShowConfirm((c) => !c), showConfirm ? "Hide confirmation password" : "Show confirmation password")} />
           {message ? <AuthAlert tone="error">{message}</AuthAlert> : null}
           <AuthButton type="submit" busy={loading} busyLabel="Updating password...">Update password</AuthButton>
         </form>

@@ -8,13 +8,8 @@ import { landingScreen, useApp } from "@/lib/store"
 import { createClient } from "@/lib/supabase/client"
 import { getCurrentProfile } from "@/app/actions/roles"
 import { InstallEntry } from "@/components/pwa/install-entry"
+import { PASSWORD_HINT, passwordProblem } from "@/lib/password-rule"
 
-/**
- * New passwords need at least 8 characters (owner decision; matches Supabase → Auth → Email →
- * "Minimum password length" and the reset-password page). Logging in is not limited by this,
- * so people with older, shorter passwords can still sign in.
- */
-const MIN_PASSWORD_LENGTH = 8
 
 function authErrorMessage(error: unknown, mode: "login" | "signup") {
   const { code, status } = (error ?? {}) as { code?: string; status?: number }
@@ -22,7 +17,7 @@ function authErrorMessage(error: unknown, mode: "login" | "signup") {
   if (code === "email_not_confirmed") {
     return "Please confirm your email address. Check your inbox for the link."
   }
-  if (code === "weak_password") return `Choose a stronger password with at least ${MIN_PASSWORD_LENGTH} characters.`
+  if (code === "weak_password") return PASSWORD_HINT
   if (code === "over_email_send_rate_limit" || code === "over_request_rate_limit" || status === 429) {
     return "Too many attempts. Please wait a moment and try again."
   }
@@ -61,9 +56,10 @@ export function AuthScreen() {
       setMessage("Enter your email address and password.")
       return
     }
-    if (mode === "signup" && password.length < MIN_PASSWORD_LENGTH) {
+    const problem = mode === "signup" ? passwordProblem(password) : null
+    if (problem) {
       setMessageType("error")
-      setMessage(`Choose a password with at least ${MIN_PASSWORD_LENGTH} characters.`)
+      setMessage(problem)
       return
     }
 
@@ -154,10 +150,10 @@ export function AuthScreen() {
           type={passwordVisible ? "text" : "password"}
           value={password}
           onChange={(event) => setPassword(event.target.value)}
-          placeholder={mode === "signup" ? `At least ${MIN_PASSWORD_LENGTH} characters` : "Your password"}
+          placeholder={mode === "signup" ? "Create a password" : "Your password"}
+          hint={mode === "signup" ? PASSWORD_HINT : undefined}
           autoComplete={mode === "login" ? "current-password" : "new-password"}
           required
-          minLength={mode === "signup" ? MIN_PASSWORD_LENGTH : undefined}
           trailing={
             <button
               type="button"
