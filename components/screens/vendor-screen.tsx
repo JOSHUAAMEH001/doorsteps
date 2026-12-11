@@ -61,7 +61,7 @@ export function VendorScreen() {
         const found = nodes.find(([, el]) => el === hit.target)
         if (found) setActiveGroup(found[0])
       },
-      { rootMargin: "-120px 0px -65% 0px" },
+      { rootMargin: "-70px 0px -65% 0px" },
     )
     nodes.forEach(([, el]) => observer.observe(el))
     return () => observer.disconnect()
@@ -150,7 +150,7 @@ export function VendorScreen() {
       ) : null}
 
       {/* Category tabs */}
-      <div ref={tabsRef} className="no-scrollbar sticky top-[57px] z-20 mt-4 flex gap-2 overflow-x-auto border-b border-border bg-background px-5 py-3">
+      <div ref={tabsRef} className="no-scrollbar sticky top-0 z-20 mt-4 flex gap-2 overflow-x-auto border-b border-border bg-background px-5 py-3">
         {groups.map(([group]) => (
           <button
             key={group}
@@ -192,7 +192,7 @@ export function VendorScreen() {
         ) : null}
         {!menuError && !isLoading && groups.length === 0 ? <p className="py-12 text-center text-sm text-muted-foreground">{search.trim() ? "No products match your search." : "No menu items yet."}</p> : null}
         {groups.map(([group, groupItems]) => (
-          <section key={group} id={`group-${group}`} className="scroll-mt-32 pb-6">
+          <section key={group} id={`group-${group}`} className="scroll-mt-16 pb-6">
             <h2 className="mb-3 text-base font-extrabold text-foreground">{group}</h2>
             <div className="grid grid-cols-2 gap-3 sm:grid-cols-3">
               {groupItems.map((p, index) => (

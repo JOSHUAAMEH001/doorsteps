@@ -161,6 +161,7 @@ function cleanProduct(input: ProductInput, current: { image_url: string | null; 
   if (name.length < 2 || name.length > 80) return { error: "Product name must be 2–80 characters." }
   const price = Number(input?.price)
   if (!Number.isFinite(price) || price < 0 || price > 1_000_000) return { error: "Enter a valid price in naira." }
+  if (Boolean(input?.is_available) && price <= 0) return { error: "Set a price above ₦0 before making this product available." }
   const description = String(input?.description ?? "").trim().slice(0, 300) || null
   const category = String(input?.category ?? "").trim().slice(0, 40) || null
   const image = checkMedia(input?.image_url, current.image_url, "The product photo")
