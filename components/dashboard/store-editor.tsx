@@ -250,6 +250,10 @@ function ProductsPanel({ vendorId, products, loading, error, editing, setEditing
       if (filter === "draft" && !(isDraft(p) && !p.is_available)) return false
       if (filter === "hidden" && !(p.is_available === false && !isDraft(p))) return false
       return !q || p.name.toLowerCase().includes(q) || (p.category ?? "").toLowerCase().includes(q)
+    }).sort((a, b) => {
+      const ca = a.category?.trim() || "", cb = b.category?.trim() || ""
+      if (!ca !== !cb) return ca ? -1 : 1 // uncategorised last
+      return ca.localeCompare(cb) || a.name.localeCompare(b.name)
     })
   }, [products, query, filter])
   const counts = useMemo(() => ({
@@ -293,8 +297,11 @@ function ProductsPanel({ vendorId, products, loading, error, editing, setEditing
         <EmptyState icon={Store} title="No products yet" body="Add the first product customers can order." />
       ) : (
         <ul>
-          {visible.slice(0, limit).map((p) => (
+          {visible.slice(0, limit).map((p, i, arr) => (
             <li key={p.id} className="border-b border-border last:border-0">
+              {(p.category?.trim() || "") !== (arr[i - 1]?.category?.trim() || "") || i === 0 ? (
+                <p className="sticky top-0 z-10 border-b border-border bg-secondary px-4 py-2 text-xs font-extrabold uppercase tracking-wide text-muted-foreground">{p.category?.trim() || "No category"} · {visible.filter((x) => (x.category?.trim() || "") === (p.category?.trim() || "")).length}</p>
+              ) : null}
               {editing?.id === p.id ? (
                 <div className="p-4"><ProductEditor vendorId={vendorId} product={p} editing={editing} setEditing={setEditing} notify={notify} reload={reload} /></div>
               ) : (
