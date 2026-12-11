@@ -151,7 +151,7 @@ function SidebarContent<T extends string>({ roleLabel, nav, active, onSelect, sh
         <BrandLogo tone="white" className="h-8" />
         <p className="pl-[18%] text-[11px] font-bold uppercase tracking-[0.2em] text-white/70">{roleLabel}</p>
       </div>
-      <nav aria-label={`${roleLabel} navigation`} className="no-scrollbar flex flex-1 flex-col gap-0.5 overflow-y-auto px-3 pb-4">
+      <nav aria-label={`${roleLabel} navigation`} className="nav-scroll flex flex-1 flex-col gap-0.5 overflow-y-auto px-3 pb-4">
         {nav.map((item) => {
           const Icon = item.icon
           const isActive = item.id === active
