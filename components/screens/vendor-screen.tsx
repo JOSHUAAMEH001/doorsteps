@@ -101,7 +101,7 @@ export function VendorScreen() {
           <button
             type="button"
             onClick={back}
-            className="flex h-9 w-9 items-center justify-center rounded-full bg-background/90 text-foreground active:scale-90"
+            className="flex h-9 w-9 items-center justify-center rounded-full bg-background/90 text-foreground "
             aria-label="Go back"
           >
             <ArrowLeft className="h-5 w-5" />
@@ -233,7 +233,7 @@ function QuantityControl({ name, qty, onAdd, onRemove }: { name: string; qty: nu
       <button
         type="button"
         onClick={onAdd}
-        className="flex h-9 w-9 shrink-0 items-center justify-center rounded-full bg-brand text-brand-foreground active:scale-90"
+        className="flex h-9 w-9 shrink-0 items-center justify-center rounded-full bg-brand text-brand-foreground "
         aria-label={`Add ${name} to cart`}
       >
         <Plus className="h-4 w-4" strokeWidth={2.6} />
@@ -241,12 +241,12 @@ function QuantityControl({ name, qty, onAdd, onRemove }: { name: string; qty: nu
     )
   }
   return (
-    <div className="flex h-9 shrink-0 items-center rounded-full bg-brand text-brand-foreground">
-      <button type="button" onClick={onRemove} aria-label={`Remove one ${name}`} className="flex h-9 w-9 items-center justify-center rounded-full active:scale-90">
+    <div className="doors-pop flex h-9 shrink-0 items-center rounded-full bg-brand text-brand-foreground">
+      <button type="button" onClick={onRemove} aria-label={`Remove one ${name}`} className="flex h-9 w-9 items-center justify-center rounded-full ">
         <Minus className="h-4 w-4" strokeWidth={2.6} />
       </button>
-      <span aria-live="polite" aria-label={`${qty} in cart`} className="min-w-5 text-center text-sm font-extrabold tabular-nums">{qty}</span>
-      <button type="button" onClick={onAdd} aria-label={`Add another ${name}`} className="flex h-9 w-9 items-center justify-center rounded-full active:scale-90">
+      <span key={qty} aria-live="polite" aria-label={`${qty} in cart`} className="doors-pop min-w-5 text-center text-sm font-extrabold tabular-nums">{qty}</span>
+      <button type="button" onClick={onAdd} aria-label={`Add another ${name}`} className="flex h-9 w-9 items-center justify-center rounded-full ">
         <Plus className="h-4 w-4" strokeWidth={2.6} />
       </button>
     </div>

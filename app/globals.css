@@ -156,15 +156,15 @@
 
 /* Dashboard motion: subtle, and disabled for people who prefer reduced motion. */
 @keyframes doors-fade-in {
-  from { opacity: 0; transform: translateY(4px); }
+  from { opacity: 0; transform: translateY(6px); }
   to { opacity: 1; transform: none; }
 }
 @keyframes doors-slide-in {
   from { transform: translateX(-100%); }
   to { transform: none; }
 }
-.doors-fade-in { animation: doors-fade-in 220ms ease-out both; }
-.doors-slide-in { animation: doors-slide-in 240ms cubic-bezier(0.22, 1, 0.36, 1) both; }
+.doors-fade-in { animation: doors-fade-in 200ms var(--ease-out) both; }
+.doors-slide-in { animation: doors-slide-in 240ms var(--ease-drawer) both; }
 @media (prefers-reduced-motion: reduce) {
   .doors-fade-in, .doors-slide-in { animation: none; }
 }
@@ -188,11 +188,11 @@
 
 /* App-wide entrance and press motion: short, transform/opacity only, off for reduced motion. */
 @keyframes doors-rise {
-  from { opacity: 0; transform: translateY(14px); }
+  from { opacity: 0; transform: translateY(10px); }
   to { opacity: 1; transform: none; }
 }
-.doors-rise { animation: doors-rise 480ms cubic-bezier(0.22, 1, 0.36, 1) both; animation-delay: calc(var(--i, 0) * 60ms); }
-.doors-press { transition: transform 120ms ease-out; }
+.doors-rise { animation: doors-rise 340ms var(--ease-out) both; animation-delay: calc(var(--i, 0) * 45ms); }
+.doors-press { transition: transform 140ms var(--ease-out); }
 .doors-press:active { transform: scale(0.97); }
 @media (prefers-reduced-motion: reduce) {
   .doors-rise { animation: none; }
@@ -203,3 +203,26 @@
 .nav-scroll{scrollbar-width:thin;scrollbar-color:rgba(255,255,255,.45) transparent}
 .nav-scroll::-webkit-scrollbar{width:4px}
 .nav-scroll::-webkit-scrollbar-thumb{background:rgba(255,255,255,.45);border-radius:9999px}
+
+/*
+ * Motion rules (design-engineering): strong ease-out curves, UI under 300ms, never animate from scale(0),
+ * press feedback on every tappable control, only transform/opacity, reduced motion respected.
+ */
+:root {
+  --ease-out: cubic-bezier(0.23, 1, 0.32, 1);
+  --ease-drawer: cubic-bezier(0.32, 0.72, 0, 1);
+}
+@layer base {
+  button, [role="button"], [role="switch"], [role="tab"] { transition: scale 140ms var(--ease-out); }
+  button:not(:disabled):active, [role="button"]:active { scale: 0.97; }
+}
+/* Pop for things that appear because of a tap (quantity stepper, count change): starts at 0.9, never 0. */
+@keyframes doors-pop {
+  from { opacity: 0; transform: scale(0.9); }
+  to { opacity: 1; transform: none; }
+}
+.doors-pop { animation: doors-pop 180ms var(--ease-out) both; }
+@media (prefers-reduced-motion: reduce) {
+  .doors-pop { animation: none; }
+  button:not(:disabled):active, [role="button"]:active { scale: 1; }
+}
