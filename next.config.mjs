@@ -3,6 +3,7 @@ const supabaseUrl = process.env.APP_SUPABASE_URL ?? process.env.NEXT_PUBLIC_APP_
 const supabaseOrigin = supabaseUrl ? new URL(supabaseUrl) : null
 
 const nextConfig = {
+  poweredByHeader: false,
   typescript: {
     ignoreBuildErrors: true,
   },
@@ -26,6 +27,19 @@ const nextConfig = {
   // The service worker must always be re-checked so updates reach installed phones quickly.
   async headers() {
     return [
+      {
+        // Baseline browser protections for every page. A strict Content-Security-Policy is
+        // deliberately not set here: it needs a nonce set-up so Next's inline scripts keep working.
+        source: "/:path*",
+        headers: [
+          { key: "X-Frame-Options", value: "SAMEORIGIN" },
+          { key: "X-Content-Type-Options", value: "nosniff" },
+          { key: "Referrer-Policy", value: "strict-origin-when-cross-origin" },
+          { key: "Permissions-Policy", value: "geolocation=(self), camera=(self), microphone=(), payment=(), usb=(), interest-cohort=()" },
+          { key: "Strict-Transport-Security", value: "max-age=31536000; includeSubDomains" },
+          { key: "Cross-Origin-Opener-Policy", value: "same-origin-allow-popups" },
+        ],
+      },
       {
         source: "/sw.js",
         headers: [
