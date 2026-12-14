@@ -23,7 +23,7 @@ export function SplashScreen() {
   }, [timeUp, authChecked, isSignedIn, role, cart.length, navigate])
 
   return (
-    <div className="relative flex h-full min-h-dvh flex-1 flex-col items-center justify-center bg-brand px-8 text-center" style={{ minHeight: "100vh" }}>
+    <div className="relative flex h-full min-h-dvh flex-1 flex-col items-center justify-center bg-brand px-8 text-center">
       <h1 className="m-0">
         <BrandLogo tone="white" priority className="h-auto w-[min(72vw,300px)]" />
       </h1>

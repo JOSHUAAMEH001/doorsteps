@@ -48,7 +48,7 @@ export function OnboardingScreen() {
 
   return (
     <div
-      className="flex h-full flex-col px-6 pb-8 pt-4"
+      className="flex h-full min-h-0 flex-col px-6 pb-[max(1.25rem,env(safe-area-inset-bottom))] pt-[max(0.5rem,env(safe-area-inset-top))]"
       onTouchStart={(e) => { touchX.current = e.touches[0].clientX }}
       onTouchEnd={(e) => {
         if (touchX.current === null) return
@@ -66,15 +66,15 @@ export function OnboardingScreen() {
         ) : null}
       </div>
 
-      <div key={index} className="doors-rise flex flex-1 flex-col items-center justify-center">
-        <div className="relative flex h-64 w-64 items-center justify-center rounded-[2.5rem] bg-secondary">
-          <Image src={slide.image || "/placeholder.svg"} alt={slide.title} width={220} height={220} className="h-56 w-56 object-contain" priority />
+      <div key={index} className="doors-rise flex min-h-0 flex-1 flex-col items-center justify-center overflow-y-auto overscroll-contain py-2">
+        <div className="relative flex size-[min(16rem,30dvh)] shrink-0 items-center justify-center rounded-[2.5rem] bg-secondary">
+          <Image src={slide.image || "/placeholder.svg"} alt={slide.title} width={220} height={220} className="size-[85%] object-contain" priority />
         </div>
-        <h2 className="mt-10 text-balance text-center text-2xl font-extrabold tracking-tight text-foreground">{slide.title}</h2>
+        <h2 className="mt-[clamp(1rem,4dvh,2.5rem)] text-balance text-center text-2xl font-extrabold tracking-tight text-foreground">{slide.title}</h2>
         <p className="mt-3 max-w-[300px] text-pretty text-center text-sm leading-relaxed text-muted-foreground">{slide.body}</p>
       </div>
 
-      <div className="mb-8 flex items-center justify-center gap-2" role="tablist" aria-label="Intro steps">
+      <div className="mb-[clamp(0.75rem,3dvh,2rem)] mt-2 flex shrink-0 items-center justify-center gap-2" role="tablist" aria-label="Intro steps">
         {slides.map((_, i) => (
           <button key={i} type="button" role="tab" aria-selected={i === index} aria-label={`Step ${i + 1}`} onClick={() => setIndex(i)} className="flex h-6 items-center">
             <span className={cn("h-2 rounded-full transition-[width,background-color] duration-200", i === index ? "w-6 bg-brand" : "w-2 bg-border")} />
