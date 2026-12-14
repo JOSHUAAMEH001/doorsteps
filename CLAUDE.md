@@ -173,3 +173,6 @@ Data safety → security → authentication → DB integrity → existing functi
 - 2026-12-08 `menu_items_brand_size_sku`: three optional text columns (brand, size, sku) with length checks; additive; existing rows NULL.
 - Tooling note: the Supabase MCP connector asks for a confirmation this editor can't show whenever SQL contains DROP / DELETE FROM / TRUNCATE (even inside function bodies), so those calls are auto-declined. Write additive SQL (`create or replace trigger`, no `drop ... if exists`), or ask the owner to run the statement themselves.
 - Bank transfer account (owner-confirmed): Moniepoint · 3001422614 · Doorsteps Campus Logistics Limited (`lib/payment-details.ts`). Admins confirm transfers in Admin → Payments.
+
+## QA rules
+The owner's permanent testing rules are in `docs/QA-RULES.md`; keep `docs/BUG-REGISTER.md` updated after every task.
