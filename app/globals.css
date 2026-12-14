@@ -226,3 +226,14 @@
   .doors-pop { animation: none; }
   button:not(:disabled):active, [role="button"]:active { scale: 1; }
 }
+
+/* iPhone Safari zooms the whole page when you tap a text box whose font is under 16px, and then the
+   screen no longer fits (clipped buttons, sideways scrolling). Keeping text boxes at 16px on touch
+   screens stops that without disabling pinch-zoom. */
+@media (hover: none) and (pointer: coarse) {
+  input:not([type="checkbox"]):not([type="radio"]):not([type="range"]):not([type="file"]):not([type="color"]),
+  select,
+  textarea {
+    font-size: 16px;
+  }
+}

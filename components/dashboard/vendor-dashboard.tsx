@@ -594,7 +594,7 @@ function MenuItemEditor({ item, vendorId, categories, onClose, onSaved, onError 
         aria-label={item ? `Edit ${item.name}` : "Add menu item"}
         onClick={(e) => e.stopPropagation()}
         onSubmit={(e) => void submit(e)}
-        className="max-h-[92dvh] w-full overflow-y-auto rounded-t-2xl bg-card p-5 shadow-xl sm:max-w-md sm:rounded-2xl"
+        className="max-h-[92dvh] w-full overflow-y-auto overscroll-contain rounded-t-2xl bg-card p-5 pb-[max(1.25rem,env(safe-area-inset-bottom))] shadow-xl sm:max-w-md sm:rounded-2xl"
       >
         <div className="mb-4 flex items-center justify-between">
           <h2 className="text-base font-extrabold text-foreground">{item ? "Edit item" : "Add item"}</h2>
