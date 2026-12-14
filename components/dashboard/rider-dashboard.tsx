@@ -1,6 +1,6 @@
 "use client"
 
-import { useEffect, useState } from "react"
+import { useEffect, useRef, useState } from "react"
 import useSWR from "swr"
 import {
   BarChart3,
@@ -118,7 +118,25 @@ export function RiderDashboard({ preview = false }: { preview?: boolean }) {
   const ringingKey = alarm.ringing[alarm.ringing.length - 1] ?? ""
   const ringingRequest = ringingKey.startsWith("r:") ? requests.find((o) => o.id === ringingKey.slice(2)) : undefined
   const ringingAssigned = ringingKey.startsWith("a:") ? assignedToMe.find((o) => o.id === ringingKey.slice(2)) : undefined
+  // Requests that disappear without this rider acting on them were taken by another rider
+  // (or cancelled). Show them as rejected so the rider knows the alarm is over.
+  const seenRequests = useRef<Map<string, RiderOrder>>(new Map())
+  const actedRequests = useRef<Set<string>>(new Set())
+  const [gone, setGone] = useState<RiderOrder[]>([])
+  useEffect(() => {
+    if (!data || data.error) return
+    const current = new Map(requests.map((o) => [o.id, o]))
+    const mineIds = new Set(mine.map((o) => o.id))
+    const lost: RiderOrder[] = []
+    seenRequests.current.forEach((o, id) => {
+      if (!current.has(id) && !mineIds.has(id) && !actedRequests.current.has(id)) lost.push(o)
+    })
+    seenRequests.current = current
+    if (lost.length) setGone((prev) => [...lost, ...prev.filter((p) => !lost.some((l) => l.id === p.id))].slice(0, 5))
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [workspace.orders])
   function onRequestAction(id: string, kind: "accept" | "decline") {
+    actedRequests.current.add(id)
     if (kind === "accept") setSelfAccepted((prev) => (prev.includes(id) ? prev : [...prev.slice(-49), id]))
     alarm.handled(`r:${id}`)
   }
@@ -219,6 +237,19 @@ export function RiderDashboard({ preview = false }: { preview?: boolean }) {
                     ) : requests.length === 0 ? (
                       <Panel><EmptyState icon={Package} title="No requests right now" body="When a vendor accepts an order, it shows up here. This screen refreshes every 15 seconds." /></Panel>
                     ) : (
+                      null
+                    )}
+                    {gone.map((order) => (
+                      <article key={order.id} className="flex items-center gap-3 rounded-3xl border border-red-200 bg-red-50 p-4">
+                        <XCircle aria-hidden="true" className="size-6 shrink-0 text-red-600" />
+                        <div className="min-w-0 flex-1">
+                          <p className="text-sm font-extrabold text-red-700">Rejected · no longer available</p>
+                          <p className="truncate text-xs text-red-700/80">{deliveryTitle(order)}. Another rider took it or it was cancelled.</p>
+                        </div>
+                        <button type="button" onClick={() => setGone((prev) => prev.filter((o) => o.id !== order.id))} className="text-xs font-bold text-red-700 underline">Dismiss</button>
+                      </article>
+                    ))}
+                    {!online || needsProfile || requests.length === 0 ? null : (
                       requests.map((order) => <RequestCard key={order.id} order={order} onAct={onRequestAction} run={run} now={now} hasActive={active.length > 0} readOnly={preview} />)
                     )}
                   </section>
@@ -372,6 +403,10 @@ function Leg({ icon: Icon, label, title, detail, active, href }: { icon: typeof 
  * Requests
  * ------------------------------------------------------------------------- */
 
+function deliveryTitle(order: RiderOrder) {
+  return `Delivery from ${order.pickup_location?.trim() || order.vendors?.name || "the vendor"} to ${order.dropoff_location}`
+}
+
 function RequestCard({ order, onAct, run, now, hasActive, readOnly }: { order: RiderOrder; onAct: (id: string, kind: "accept" | "decline") => void; run: Runner; now: number; hasActive: boolean; readOnly: boolean }) {
   const [busy, setBusy] = useState<"accept" | "decline" | null>(null)
   async function act(kind: "accept" | "decline") {
@@ -385,7 +420,7 @@ function RequestCard({ order, onAct, run, now, hasActive, readOnly }: { order: R
     <article className="rounded-3xl border border-border bg-card p-4 shadow-sm">
       <div className="flex items-start justify-between gap-3">
         <div className="min-w-0">
-          <p className="text-sm font-extrabold">{order.vendors?.name ?? "Vendor"} <span className="font-medium text-muted-foreground">· {order.order_code}</span></p>
+          <p className="text-sm font-extrabold">{deliveryTitle(order)} <span className="font-medium text-muted-foreground">· {order.order_code}</span></p>
           <p className="mt-1 flex items-start gap-1.5 text-xs text-muted-foreground"><MapPin aria-hidden="true" className="mt-0.5 size-3.5 shrink-0" />{order.dropoff_location}</p>
           <p className="mt-1 flex items-center gap-1.5 text-[11px] text-muted-foreground"><Clock aria-hidden="true" className="size-3" />Ready {timeAgo(order.created_at, now)} · {order.order_items.reduce((a, i) => a + i.quantity, 0)} items</p>
         </div>
@@ -393,8 +428,8 @@ function RequestCard({ order, onAct, run, now, hasActive, readOnly }: { order: R
       </div>
       {hasActive ? <p className="mt-3 text-[11px] font-semibold text-amber-700">You already have an active delivery. Only accept if you can carry both.</p> : null}
       <div className="mt-4 grid grid-cols-[1fr_2fr] gap-2">
-        <ActionButton variant="danger" size="lg" onClick={() => void act("decline")} busy={busy === "decline"} disabled={readOnly || busy !== null}><XCircle aria-hidden="true" className="size-5" />Skip</ActionButton>
-        <ActionButton size="lg" onClick={() => void act("accept")} busy={busy === "accept"} disabled={readOnly || busy !== null}><CheckCircle2 aria-hidden="true" className="size-5" />Accept</ActionButton>
+        <ActionButton variant="danger" size="lg" onClick={() => void act("decline")} busy={busy === "decline"} disabled={readOnly || busy !== null}><XCircle aria-hidden="true" className="size-5" />Unavailable</ActionButton>
+        <ActionButton size="lg" onClick={() => void act("accept")} busy={busy === "accept"} disabled={readOnly || busy !== null}><CheckCircle2 aria-hidden="true" className="size-5" />Available</ActionButton>
       </div>
     </article>
   )
