@@ -1,0 +1,288 @@
+{
+  "catalogueVersion": 1,
+  "vendor": {
+    "name": "Chika Best",
+    "id": "57c9b3e1-4312-4d1f-b101-8f119b0e5df0"
+  },
+  "purpose": "Offline preparation only. This file is not live inventory. Prices are broad indicative Nigerian retail estimates, not Chika Best quotes. No stock or availability is asserted.",
+  "priceEstimateAsOf": "2026-12",
+  "priceDisclaimer": "Confirm every price, pack size, brand, and exact product with Chika Best before publishing. Estimated ranges are not imported into DOORS menu_items.",
+  "imageLicensing": "Open Food Facts product photos are CC BY-SA (see the linked product record and https://world.openfoodfacts.org/terms-of-use). Wikimedia Commons photos include creator, file-page and CC BY-SA 4.0 attribution. Reference-only images are not evidence that Chika Best carries that exact SKU.",
+  "items": [
+    {
+      "key": "nigerian-jollof-chicken",
+      "title": "Nigerian Jollof Rice with Chicken",
+      "brand": "Kitchen-prepared (brand not specified)",
+      "size": "1 plate",
+      "categorySlug": "rice-dishes",
+      "description": "Tomato-seasoned Nigerian jollof rice served with a chicken portion; confirm sides and portion size with the vendor.",
+      "estimatedPriceNgn": { "min": 5500, "max": 9000 },
+      "image": {
+        "status": "genuine-reference-photo",
+        "sourceUrl": "https://thumb.wikimedia.org/wikipedia/commons/thumb/c/c9/A_Nigeria_Jollof_Rice_with_chicken.jpg/960px-A_Nigeria_Jollof_Rice_with_chicken.jpg",
+        "sourcePage": "https://commons.wikimedia.org/wiki/File:A_Nigeria_Jollof_Rice_with_chicken.jpg",
+        "credit": "Photo by Ei'eke, Wikimedia Commons; CC BY-SA 4.0. The photo depicts the dish type, not Chika Best's exact plating."
+      }
+    },
+    {
+      "key": "beef-suya-six-skewers",
+      "title": "Beef Suya",
+      "brand": "Freshly prepared; vendor brand not specified",
+      "size": "6 skewers (portion to confirm)",
+      "categorySlug": "grills",
+      "description": "Thinly sliced grilled beef coated with suya spice; confirm portion size and serving extras with the vendor.",
+      "estimatedPriceNgn": { "min": 2500, "max": 5000 },
+      "image": {
+        "status": "genuine-reference-photo",
+        "sourceUrl": "https://thumb.wikimedia.org/wikipedia/commons/thumb/7/7e/Suya_in_skewers.jpg/960px-Suya_in_skewers.jpg",
+        "sourcePage": "https://commons.wikimedia.org/wiki/File:Suya_in_skewers.jpg",
+        "credit": "Photo by Halima Waziri, Wikimedia Commons; CC BY-SA 4.0. The photo depicts suya in skewers, not Chika Best's exact serving."
+      }
+    },
+    {
+      "key": "long-grain-rice-1kg",
+      "title": "Nigerian Long-Grain Rice",
+      "brand": "Loose market-supplied",
+      "size": "1 kg",
+      "categorySlug": "rice-grains-cereals",
+      "description": "Everyday long-grain rice sold by weight; confirm variety and whether it is parboiled before listing.",
+      "estimatedPriceNgn": { "min": 2200, "max": 3800 },
+      "image": { "status": "needs-authentic-photo", "sourceUrl": null, "note": "Use a photo of Chika Best's actual rice pack or bulk display; no suitable genuine product image verified." }
+    },
+    {
+      "key": "brown-beans-1kg",
+      "title": "Nigerian Brown Beans",
+      "brand": "Loose market-supplied",
+      "size": "1 kg",
+      "categorySlug": "beans-legumes",
+      "description": "Dried brown beans for stews and bean porridge; confirm bean variety and cleaning/packaging with the vendor.",
+      "estimatedPriceNgn": { "min": 1800, "max": 3500 },
+      "image": { "status": "needs-authentic-photo", "sourceUrl": null, "note": "Use a photo of the actual beans or sealed pack; no suitable genuine product image verified." }
+    },
+    {
+      "key": "indomie-instant-noodles-75g",
+      "title": "Indomie Instant Noodles",
+      "brand": "Indomie",
+      "size": "75 g single pack",
+      "categorySlug": "pasta-noodles",
+      "description": "Quick-cooking instant noodles; confirm the flavour variant supplied before publishing.",
+      "estimatedPriceNgn": { "min": 350, "max": 600 },
+      "image": {
+        "status": "genuine-product-photo",
+        "sourceUrl": "https://images.openfoodfacts.org/images/products/011/080/012/6258/front_en.7.400.jpg",
+        "sourcePage": "https://world.openfoodfacts.org/product/0110800126258",
+        "credit": "Open Food Facts product photo; CC BY-SA, attribution and share-alike terms at https://world.openfoodfacts.org/terms-of-use. The product record lists 75 g; confirm the exact flavour variant with the supplier."
+      }
+    },
+    {
+      "key": "golden-penny-spaghetti-500g",
+      "title": "Spaghetti",
+      "brand": "Golden Penny",
+      "size": "500 g",
+      "categorySlug": "pasta-noodles",
+      "description": "Long-cut durum wheat pasta for jollof spaghetti and everyday meals.",
+      "estimatedPriceNgn": { "min": 1200, "max": 2200 },
+      "image": {
+        "status": "genuine-product-photo",
+        "sourceUrl": "https://images.openfoodfacts.org/images/products/615/600/003/2207/front_en.3.400.jpg",
+        "sourcePage": "https://world.openfoodfacts.org/product/6156000032207",
+        "credit": "Open Food Facts product photo; CC BY-SA, attribution and share-alike terms at https://world.openfoodfacts.org/terms-of-use. Nigeria-tagged product record."
+      }
+    },
+    {
+      "key": "white-garri-1kg",
+      "title": "White Garri",
+      "brand": "Loose market-supplied",
+      "size": "1 kg",
+      "categorySlug": "rice-grains-cereals",
+      "description": "Fermented cassava granules for eba or soaking; confirm origin, texture and packaging with the vendor.",
+      "estimatedPriceNgn": { "min": 1200, "max": 2500 },
+      "image": { "status": "needs-authentic-photo", "sourceUrl": null, "note": "Use a photo of Chika Best's actual garri; no suitable genuine product image verified." }
+    },
+    {
+      "key": "sonia-tomato-mix-70g",
+      "title": "Tomato Mix",
+      "brand": "Sonia",
+      "size": "70 g",
+      "categorySlug": "spices-seasonings",
+      "description": "Concentrated tomato mix sachet for stews and jollof; check pack weight and formulation at receipt.",
+      "estimatedPriceNgn": { "min": 300, "max": 600 },
+      "image": {
+        "status": "genuine-product-photo",
+        "sourceUrl": "https://images.openfoodfacts.org/images/products/074/511/464/6200/front_en.3.400.jpg",
+        "sourcePage": "https://world.openfoodfacts.org/product/0745114646200",
+        "credit": "Open Food Facts product photo; CC BY-SA, attribution and share-alike terms at https://world.openfoodfacts.org/terms-of-use. Nigeria-tagged product record, listed as 70 g."
+      }
+    },
+    {
+      "key": "power-oil-vegetable-oil",
+      "title": "Pure Vegetable Oil",
+      "brand": "Power Oil",
+      "size": "Bottle; confirm volume",
+      "categorySlug": "cooking-oils",
+      "description": "Refined vegetable cooking oil in a retail bottle; check exact volume and label before listing.",
+      "estimatedPriceNgn": { "min": 3500, "max": 7500 },
+      "image": {
+        "status": "genuine-product-photo-needs-quality-review",
+        "sourceUrl": "https://images.openfoodfacts.org/images/products/615/600/010/0012/front_en.4.400.jpg",
+        "sourcePage": "https://world.openfoodfacts.org/product/6156000100012",
+        "credit": "Open Food Facts product photo; CC BY-SA, attribution and share-alike terms at https://world.openfoodfacts.org/terms-of-use. Authentic Power Oil bottle photo, but contributor-submitted, hand-held composition; replace with a clean vendor photo before publishing."
+      }
+    },
+    {
+      "key": "peak-evaporated-milk-160g",
+      "title": "Filled Evaporated Milk",
+      "brand": "Peak",
+      "size": "160 g",
+      "categorySlug": "dairy-milk",
+      "description": "Shelf-stable evaporated milk for tea, cereal and cooking; confirm the local can size on delivery.",
+      "estimatedPriceNgn": { "min": 700, "max": 1200 },
+      "image": {
+        "status": "genuine-product-photo",
+        "sourceUrl": "https://images.openfoodfacts.org/images/products/615/400/005/4151/front_en.9.400.jpg",
+        "sourcePage": "https://world.openfoodfacts.org/product/6154000054151",
+        "credit": "Open Food Facts product photo; CC BY-SA, attribution and share-alike terms at https://world.openfoodfacts.org/terms-of-use. Nigeria-tagged 160 g record."
+      }
+    },
+    {
+      "key": "milo-sachet-20g",
+      "title": "Milo Sachet",
+      "brand": "Nestlé Milo",
+      "size": "20 g sachet",
+      "categorySlug": "breakfast-spreads",
+      "description": "Single-serve malted chocolate beverage powder; confirm the exact sachet variant and weight.",
+      "estimatedPriceNgn": { "min": 250, "max": 500 },
+      "image": {
+        "status": "genuine-product-photo",
+        "sourceUrl": "https://images.openfoodfacts.org/images/products/615/110/003/4823/front_en.3.400.jpg",
+        "sourcePage": "https://world.openfoodfacts.org/product/6151100034823",
+        "credit": "Open Food Facts product photo; CC BY-SA, attribution and share-alike terms at https://world.openfoodfacts.org/terms-of-use. Nigeria-tagged 20 g sachet."
+      }
+    },
+    {
+      "key": "golden-morn-900g",
+      "title": "Golden Morn Cereal",
+      "brand": "Nestlé",
+      "size": "900 g",
+      "categorySlug": "breakfast-spreads",
+      "description": "Maize-and-soya breakfast cereal; the source photo shows a 900 g Nigeria-tagged pack.",
+      "estimatedPriceNgn": { "min": 6500, "max": 10500 },
+      "image": {
+        "status": "genuine-product-photo",
+        "sourceUrl": "https://images.openfoodfacts.org/images/products/615/110/003/7312/front_en.25.400.jpg",
+        "sourcePage": "https://world.openfoodfacts.org/product/6151100037312",
+        "credit": "Open Food Facts product photo; CC BY-SA, attribution and share-alike terms at https://world.openfoodfacts.org/terms-of-use. Nigeria-tagged product record; verify 900 g pack size."
+      }
+    },
+    {
+      "key": "coca-cola-original-500ml",
+      "title": "Coca-Cola Original Taste",
+      "brand": "Coca-Cola",
+      "size": "500 ml bottle",
+      "categorySlug": "drinks-beverages",
+      "description": "Carbonated cola soft drink in a single-serve bottle; exact local bottle format should be checked.",
+      "estimatedPriceNgn": { "min": 500, "max": 1000 },
+      "image": {
+        "status": "genuine-product-photo",
+        "sourceUrl": "https://images.openfoodfacts.org/images/products/544/900/029/7280/front_en.26.400.jpg",
+        "sourcePage": "https://world.openfoodfacts.org/product/5449000297280",
+        "credit": "Open Food Facts product photo; CC BY-SA, attribution and share-alike terms at https://world.openfoodfacts.org/terms-of-use. Nigeria-tagged 500 ml product record."
+      }
+    },
+    {
+      "key": "maltina-33cl",
+      "title": "Maltina Malt Drink",
+      "brand": "Maltina",
+      "size": "33 cl bottle",
+      "categorySlug": "drinks-beverages",
+      "description": "Non-alcoholic malt drink in a single-serve bottle; confirm packaging format at the store.",
+      "estimatedPriceNgn": { "min": 700, "max": 1200 },
+      "image": {
+        "status": "genuine-product-photo",
+        "sourceUrl": "https://images.openfoodfacts.org/images/products/502/586/600/1096/front_en.15.400.jpg",
+        "sourcePage": "https://world.openfoodfacts.org/product/5025866001096",
+        "credit": "Open Food Facts product photo; CC BY-SA, attribution and share-alike terms at https://world.openfoodfacts.org/terms-of-use. Nigeria-tagged 33 cl product record."
+      }
+    },
+    {
+      "key": "omo-detergent-500g",
+      "title": "Hand-Wash Laundry Detergent",
+      "brand": "Omo",
+      "size": "500 g pack",
+      "categorySlug": "cleaning-household",
+      "description": "Laundry detergent powder for hand-washing clothes; confirm exact Omo pack and formulation.",
+      "estimatedPriceNgn": { "min": 2500, "max": 4500 },
+      "image": { "status": "needs-authentic-photo", "sourceUrl": null, "note": "No matching Nigeria-tagged Omo package photo verified; use a photo of the exact pack sold." }
+    },
+    {
+      "key": "gala-sausage-roll",
+      "title": "Gala Sausage Roll",
+      "brand": "Gala (UAC Foods)",
+      "size": "1 roll; pack weight to confirm",
+      "categorySlug": "pies-pastries",
+      "description": "Ready-to-eat packaged sausage roll; check the current wrapper and pack weight before publishing.",
+      "estimatedPriceNgn": { "min": 500, "max": 900 },
+      "image": { "status": "needs-authentic-photo", "sourceUrl": null, "note": "Official product-photo page could not be verified during preparation; do not substitute a generic sausage-roll photo." }
+    },
+    {
+      "key": "prince-will-plantain-chips",
+      "title": "Plantain Chips",
+      "brand": "Prince Will",
+      "size": "599 g pouch; verify source record", 
+      "categorySlug": "snacks-confectionery",
+      "description": "Crisp plantain snack in a large pouch; verify product identity, net weight and flavour from the actual sealed pack.",
+      "estimatedPriceNgn": { "min": 2500, "max": 5500 },
+      "image": {
+        "status": "genuine-reference-photo-needs-product-confirmation",
+        "sourceUrl": "https://images.openfoodfacts.org/images/products/060/888/708/5174/front_en.3.400.jpg",
+        "sourcePage": "https://world.openfoodfacts.org/product/0608887085174",
+        "credit": "Open Food Facts product photo; CC BY-SA, attribution and share-alike terms at https://world.openfoodfacts.org/terms-of-use. Nigeria-tagged record by Prince Will; front branding is not clear in the submitted photo, so confirm before use."
+      }
+    },
+    {
+      "key": "puff-puff-six-piece",
+      "title": "Puff-Puff",
+      "brand": "Freshly prepared; vendor brand not specified",
+      "size": "6 pieces (portion to confirm)",
+      "categorySlug": "small-chops",
+      "description": "Soft Nigerian fried-dough snack; confirm portion count and preparation details with the vendor.",
+      "estimatedPriceNgn": { "min": 1000, "max": 2500 },
+      "image": {
+        "status": "genuine-reference-photo",
+        "sourceUrl": "https://thumb.wikimedia.org/wikipedia/commons/thumb/9/99/Puff_puff_for_sell.jpg/960px-Puff_puff_for_sell.jpg",
+        "sourcePage": "https://commons.wikimedia.org/wiki/File:Puff_puff_for_sell.jpg",
+        "credit": "Photo by TopmanJnr1, Wikimedia Commons; CC BY-SA 4.0. This is a market photo of puff-puff, not Chika Best's own serving."
+      }
+    },
+    {
+      "key": "mens-local-leather-sandals",
+      "title": "Men's Local Leather Sandals",
+      "brand": "Unbranded artisan style",
+      "size": "EU 40–45; confirm exact sizes",
+      "categorySlug": "slippers-sandals",
+      "description": "Open leather sandal in a local artisan style; confirm maker, leather, available sizes and exact design with the vendor.",
+      "estimatedPriceNgn": { "min": 15000, "max": 35000 },
+      "image": {
+        "status": "genuine-reference-photo-not-vendor-stock",
+        "sourceUrl": "https://thumb.wikimedia.org/wikipedia/commons/thumb/8/8a/Local_sandals_for_men.jpg/960px-Local_sandals_for_men.jpg",
+        "sourcePage": "https://commons.wikimedia.org/wiki/File:Local_sandals_for_men.jpg",
+        "credit": "Photo by Otuo-Akyampong Boakye, Wikimedia Commons; CC BY-SA 4.0. The photo is of Ghana-made sandals and is only a style reference, not a Chika Best product. Replace with the exact vendor item photo before publishing."
+      }
+    },
+    {
+      "key": "plain-blue-cotton-t-shirt",
+      "title": "Plain Blue Crew-Neck T-Shirt",
+      "brand": "Generic; local supplier not specified",
+      "size": "M (confirm supplier sizing)",
+      "categorySlug": "mens-clothing",
+      "description": "Plain short-sleeve crew-neck tee; confirm fabric composition, colour and size measurements with the supplier.",
+      "estimatedPriceNgn": { "min": 4500, "max": 10000 },
+      "image": {
+        "status": "genuine-reference-photo-not-vendor-stock",
+        "sourceUrl": "https://thumb.wikimedia.org/wikipedia/commons/thumb/b/b3/Ironed_blue_T-shirt_%28001%29.JPG/960px-Ironed_blue_T-shirt_%28001%29.JPG",
+        "sourcePage": "https://commons.wikimedia.org/wiki/File:Ironed_blue_T-shirt_(001).JPG",
+        "credit": "Photo by Juan de Vojníkov, Wikimedia Commons; CC BY-SA 3.0. Genuine blue cotton T-shirt reference, not verified Chika Best stock; replace with the exact vendor item photo before publishing."
+      }
+    }
+  ]
+}

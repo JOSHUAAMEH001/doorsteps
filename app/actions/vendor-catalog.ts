@@ -12,6 +12,23 @@ type Result<T> = { data: T; error: string | null }
 const GENERIC = "Something went wrong. Please try again."
 const MAX_ADD = 60
 
+function safeSuggestionImage(value: unknown): string | null {
+  if (typeof value !== "string") return null
+  const base = (process.env.APP_SUPABASE_URL ?? process.env.NEXT_PUBLIC_APP_SUPABASE_URL ?? "").replace(/\/+$/, "")
+  const prefix = `${base}/storage/v1/object/public/menu-images/`
+  const path = value.slice(prefix.length)
+  if (!base || !value.startsWith(prefix) || !path.startsWith("catalog/chika-best/") || path.includes("..") || /[?#\s]/.test(path)) return null
+  return value
+}
+
+function draftDescription(description: unknown, sourceNote: unknown): string | null {
+  const note = typeof sourceNote === "string" ? sourceNote.match(/^PHOTO_CREDIT:\s*(.{1,280})$/)?.[1]?.trim() : null
+  const credit = note ? `Photo credit: ${note}` : ""
+  const maxDescriptionLength = Math.max(0, 300 - credit.length - (credit ? 1 : 0))
+  const productDescription = typeof description === "string" ? description.trim().slice(0, maxDescriptionLength) : ""
+  return [productDescription, credit].filter(Boolean).join("\n") || null
+}
+
 type VendorCaller = { error: string } | { error?: undefined; supabase: Awaited<ReturnType<typeof createClient>>; vendorId: string }
 
 async function vendorCaller(): Promise<VendorCaller> {
@@ -25,7 +42,7 @@ async function vendorCaller(): Promise<VendorCaller> {
 }
 
 export type CatalogCategory = { id: string; parent_id: string | null; name: string; sort_order: number }
-export type CatalogSuggestion = { id: string; title: string; category_id: string; size: string | null; brand: string | null; description: string | null }
+export type CatalogSuggestion = { id: string; title: string; category_id: string; size: string | null; brand: string | null; description: string | null; image_url: string | null; source_note: string | null }
 export type CatalogData = { categories: CatalogCategory[]; suggestions: CatalogSuggestion[]; vendorCategoryIds: string[] }
 
 export async function getVendorCatalog(): Promise<Result<CatalogData>> {
@@ -35,7 +52,7 @@ export async function getVendorCatalog(): Promise<Result<CatalogData>> {
   try {
     const [cats, sugg, mine] = await Promise.all([
       caller.supabase.from("categories").select("id, parent_id, name, sort_order").eq("is_active", true).order("sort_order").order("name"),
-      caller.supabase.from("product_suggestions").select("id, title, category_id, size, brand, description").eq("is_active", true).order("title").limit(1000),
+      caller.supabase.from("product_suggestions").select("id, title, category_id, size, brand, description, image_url, source_note").eq("is_active", true).order("title").limit(1000),
       caller.supabase.from("vendor_categories").select("category_id").eq("vendor_id", caller.vendorId),
     ])
     const err = cats.error ?? sugg.error ?? mine.error
@@ -64,7 +81,7 @@ export async function vendorAddFromSuggestions(ids: string[]): Promise<Result<{ 
   if (unique.length > MAX_ADD) return { data: none, error: `Add up to ${MAX_ADD} products at a time.` }
   try {
     const [sugg, menu, cats] = await Promise.all([
-      caller.supabase.from("product_suggestions").select("id, title, category_id, size, brand, sku, description").in("id", unique).eq("is_active", true),
+      caller.supabase.from("product_suggestions").select("id, title, category_id, size, brand, sku, description, image_url, source_note").in("id", unique).eq("is_active", true),
       caller.supabase.from("menu_items").select("name").eq("vendor_id", caller.vendorId),
       caller.supabase.from("categories").select("id, name"),
     ])
@@ -82,7 +99,8 @@ export async function vendorAddFromSuggestions(ids: string[]): Promise<Result<{ 
       rows.push({
         vendor_id: caller.vendorId,
         name,
-        description: s.description ? String(s.description).slice(0, 300) : null,
+        description: draftDescription(s.description, s.source_note),
+        image_url: safeSuggestionImage(s.image_url),
         price: 0,
         is_available: false, // draft: the vendor sets a real price, then publishes
         category: (catName.get(s.category_id as string) ?? null)?.slice(0, 40) ?? null,
