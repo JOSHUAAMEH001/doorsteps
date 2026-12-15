@@ -8,6 +8,7 @@ import { getMenuItem } from "@/app/actions/catalog"
 import { formatNaira, type Product } from "@/lib/data"
 import { useApp } from "@/lib/store"
 import { ScreenHeader } from "@/components/app/ui"
+import { isSamplePhoto } from "@/lib/catalog-photos"
 
 export function ProductScreen() {
   const { params, back, navigate, addToCart } = useApp()
@@ -84,6 +85,13 @@ export function ProductScreen() {
           <p className="mt-4 text-sm leading-relaxed text-muted-foreground">
             {product.description}
           </p>
+
+          {!videoUrl && isSamplePhoto(product.image) ? (
+            <p className="mt-3 rounded-xl bg-secondary px-3 py-2 text-xs leading-relaxed text-muted-foreground">
+              Sample photo: it shows the kind of product, not this shop&apos;s own stock, so your item may look different.{" "}
+              <a href="/photo-credits" target="_blank" rel="noopener" className="font-semibold text-foreground underline">Photo credits</a>
+            </p>
+          ) : null}
 
           {/* Notes */}
           <div className="mt-6">
