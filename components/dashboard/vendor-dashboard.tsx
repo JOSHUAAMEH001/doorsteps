@@ -40,6 +40,7 @@ import {
 import { useApp } from "@/lib/store"
 import { OrderAlarmBanner, useOrderAlarm } from "@/components/dashboard/order-alerts"
 import { CatalogImage } from "@/components/app/catalog-image"
+import { confirmSamplePhotoPublish } from "@/lib/catalog-photos"
 import { PersonAvatar } from "@/components/person-avatar"
 import { MAX_VIDEO_MB, MAX_VIDEO_SECONDS, uploadEditedPhoto, uploadMenuMedia, type MediaKind } from "@/lib/menu-media"
 import { ImageEditor } from "@/components/dashboard/image-editor"
@@ -408,6 +409,7 @@ function MenuSection({ workspace, readOnly, onChanged, notify }: { workspace: Ve
   const categories = [...new Set(workspace.menu.map((m) => m.category).filter(Boolean))] as string[]
 
   async function toggle(item: VendorMenuItem) {
+    if (!confirmSamplePhotoPublish({ available: !item.is_available, imageUrl: item.image_url }, { available: item.is_available, imageUrl: item.image_url })) return
     setToggling(item.id)
     const result = await vendorSetItemAvailability(item.id, !item.is_available)
     if (result.error) notify(result.error, "error")
@@ -562,6 +564,7 @@ function MenuItemEditor({ item, vendorId, categories, onClose, onSaved, onError 
 
   async function submit(e: FormEvent) {
     e.preventDefault()
+    if (!confirmSamplePhotoPublish({ available: form.is_available, imageUrl: form.image_url }, item ? { available: item.is_available, imageUrl: item.image_url } : null)) return
     setBusy(true)
     const input: MenuItemInput = {
       name: form.name,

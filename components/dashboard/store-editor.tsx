@@ -10,6 +10,7 @@ import {
 import { STORE_CATEGORIES } from "@/lib/store-categories"
 import { uploadEditedPhoto, uploadMenuMedia, MAX_VIDEO_MB, MAX_VIDEO_SECONDS, type MediaKind } from "@/lib/menu-media"
 import { CatalogImage } from "@/components/app/catalog-image"
+import { confirmSamplePhotoPublish } from "@/lib/catalog-photos"
 import { ImageEditor } from "@/components/dashboard/image-editor"
 import { ActionButton, Badge, EmptyState, ErrorBanner, ListSkeleton, Panel, SearchInput, naira } from "@/components/dashboard/kit"
 import { cn } from "@/lib/utils"
@@ -265,6 +266,7 @@ function ProductsPanel({ vendorId, products, loading, error, editing, setEditing
 
   async function toggle(p: EditorProduct) {
     if (!p.is_available && isDraft(p)) { notify("Set a price above ₦0 first (tap Edit), then make it available.", "error"); return }
+    if (!confirmSamplePhotoPublish({ available: !p.is_available, imageUrl: p.image_url }, { available: p.is_available, imageUrl: p.image_url })) return
     setToggling(p.id)
     const res = await adminSaveProduct(vendorId, p.id, { ...p, is_available: !p.is_available })
     setToggling(null)
@@ -353,6 +355,7 @@ function ProductEditor({ vendorId, product, editing, setEditing, notify, reload 
 
   async function save() {
     if (draft.is_available && !(Number(draft.price) > 0)) { notify("Set a price above ₦0 before making this product available.", "error"); return }
+    if (!confirmSamplePhotoPublish({ available: draft.is_available, imageUrl: draft.image_url }, product ? { available: product.is_available, imageUrl: product.image_url } : null)) return
     setBusy(true)
     const input: ProductInput = {
       name: draft.name,

@@ -1,6 +1,7 @@
 "use server"
 
 import { createClient } from "@/lib/supabase/server"
+import { safeLibraryPhoto } from "@/lib/catalog-photos"
 
 /**
  * Vendor catalogue actions: the suggestion library and the store's business categories.
@@ -12,21 +13,14 @@ type Result<T> = { data: T; error: string | null }
 const GENERIC = "Something went wrong. Please try again."
 const MAX_ADD = 60
 
+/** Library photos are copied only from this project's shared catalogue folder; anything else is dropped. */
 function safeSuggestionImage(value: unknown): string | null {
-  if (typeof value !== "string") return null
-  const base = (process.env.APP_SUPABASE_URL ?? process.env.NEXT_PUBLIC_APP_SUPABASE_URL ?? "").replace(/\/+$/, "")
-  const prefix = `${base}/storage/v1/object/public/menu-images/`
-  const path = value.slice(prefix.length)
-  if (!base || !value.startsWith(prefix) || !path.startsWith("catalog/chika-best/") || path.includes("..") || /[?#\s]/.test(path)) return null
-  return value
+  return safeLibraryPhoto(value, process.env.APP_SUPABASE_URL ?? process.env.NEXT_PUBLIC_APP_SUPABASE_URL)
 }
 
-function draftDescription(description: unknown, sourceNote: unknown): string | null {
-  const note = typeof sourceNote === "string" ? sourceNote.match(/^PHOTO_CREDIT:\s*(.{1,280})$/)?.[1]?.trim() : null
-  const credit = note ? `Photo credit: ${note}` : ""
-  const maxDescriptionLength = Math.max(0, 300 - credit.length - (credit ? 1 : 0))
-  const productDescription = typeof description === "string" ? description.trim().slice(0, maxDescriptionLength) : ""
-  return [productDescription, credit].filter(Boolean).join("\n") || null
+/** The draft keeps the product description only; photo credits live on /photo-credits, not in vendor-editable text. */
+function draftDescription(description: unknown): string | null {
+  return typeof description === "string" ? description.trim().slice(0, 300) || null : null
 }
 
 type VendorCaller = { error: string } | { error?: undefined; supabase: Awaited<ReturnType<typeof createClient>>; vendorId: string }
@@ -99,7 +93,7 @@ export async function vendorAddFromSuggestions(ids: string[]): Promise<Result<{ 
       rows.push({
         vendor_id: caller.vendorId,
         name,
-        description: draftDescription(s.description, s.source_note),
+        description: draftDescription(s.description),
         image_url: safeSuggestionImage(s.image_url),
         price: 0,
         is_available: false, // draft: the vendor sets a real price, then publishes

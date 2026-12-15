@@ -45,3 +45,17 @@ export function samplePhotoKey(url: string | null | undefined): string | null {
   const name = (menuImagePath(url as string) ?? "").split("/").pop() ?? ""
   return name.replace(/\.(jpg|png|webp)$/, "") || null
 }
+
+/**
+ * Browser-only: before an item becomes visible to customers with a library photo, make sure the
+ * vendor knows it is a sample, not their own stock. Returns true to continue. Asks only when the
+ * item is going live now, or going live with a different sample photo than before.
+ */
+export function confirmSamplePhotoPublish(next: { available: boolean; imageUrl: string | null | undefined }, before?: { available: boolean; imageUrl: string | null | undefined } | null): boolean {
+  if (!next.available || !isSamplePhoto(next.imageUrl)) return true
+  if (before?.available && before.imageUrl === next.imageUrl) return true
+  if (typeof window === "undefined") return true
+  return window.confirm(
+    "This product uses a DOORS sample photo, not a photo of your own stock.\n\nCustomers will see it labelled \"Sample photo\". Replace it with your own photo as soon as you can.\n\nMake it available anyway?",
+  )
+}
