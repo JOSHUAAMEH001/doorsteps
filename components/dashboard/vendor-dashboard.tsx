@@ -182,7 +182,7 @@ export function VendorDashboard({ preview = false }: { preview?: boolean }) {
           {section === "overview" ? <Overview orders={orders} groups={groups} go={(b) => { setBoard(b); setSection("orders") }} /> : null}
           {section === "menu" ? <MenuSection workspace={workspace} readOnly={preview} onChanged={() => mutate()} notify={(m, tone) => toasts.push(m, tone)} /> : null}
           {section === "earnings" ? <EarningsSection orders={orders} /> : null}
-          {section === "store" ? <StoreSection workspace={workspace} notify={(m, tone) => toasts.push(m, tone)} /> : null}
+          {section === "store" ? <StoreSection workspace={workspace} onChanged={() => mutate()} notify={(m, tone) => toasts.push(m, tone)} /> : null}
           {section === "reviews" ? <NeedsSetup title="Customer reviews" body="Soon customers will be able to rate their order after delivery. Their reviews and your average rating will show up here." items={["Star rating and comment for each delivered order", "Reply to your customers", "See how your rating changes over time"]} /> : null}
           {section === "support" ? <SupportSection /> : null}
         </>
@@ -703,7 +703,7 @@ function MediaPicker({ kind, name, url, uploading, disabled, onPick, onRemove, o
   )
 }
 
-function StoreSection({ workspace, notify }: { workspace: VendorWorkspace; notify: (message: string, tone?: "error") => void }) {
+function StoreSection({ workspace, onChanged, notify }: { workspace: VendorWorkspace; onChanged: () => Promise<unknown>; notify: (message: string, tone?: "error") => void }) {
   const v = workspace.vendor
   return (
     <div className="flex flex-col gap-5">
@@ -719,7 +719,7 @@ function StoreSection({ workspace, notify }: { workspace: VendorWorkspace; notif
           </dl>
         )}
       </Panel>
-      {v ? <BusinessCategoriesCard notify={notify} /> : null}
+      {v ? <BusinessCategoriesCard notify={notify} onMenuChanged={() => void onChanged()} /> : null}
       <div className="grid gap-5 lg:grid-cols-2">
         <NeedsSetup title="Open / close your store" body="Soon you'll be able to close your store with one tap when you're busy or out of stock. Customers will see “Closed” and can come back later. For now, message DOORS support and we'll do it for you." />
         <NeedsSetup title="Opening hours" body="Soon you'll be able to set your hours for each day. Customers will see when you open next, and orders will pause automatically when you're closed." />
