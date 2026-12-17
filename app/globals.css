@@ -163,7 +163,8 @@
   from { transform: translateX(-100%); }
   to { transform: none; }
 }
-.doors-fade-in { animation: doors-fade-in 200ms var(--ease-out) both; }
+/* backwards, not both: a kept end-frame transform would trap position:fixed dialogs inside the page. */
+.doors-fade-in { animation: doors-fade-in 200ms var(--ease-out) backwards; }
 .doors-slide-in { animation: doors-slide-in 240ms var(--ease-drawer) both; }
 @media (prefers-reduced-motion: reduce) {
   .doors-fade-in, .doors-slide-in { animation: none; }

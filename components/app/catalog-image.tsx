@@ -2,6 +2,7 @@
 
 import Image from "next/image"
 import { useEffect, useState } from "react"
+import { isSamplePhoto } from "@/lib/catalog-photos"
 
 function toImageSlug(name: string) {
   return name
@@ -45,7 +46,13 @@ export function CatalogImage({
     )
   }
 
+  // Library photos are someone else's picture of the product type, never the vendor's own stock,
+  // so they always carry a label. Tiny thumbnails (fixed width under 100px) get the short form.
+  const sample = Boolean(imageUrl) && src === imageUrl && isSamplePhoto(imageUrl)
+  const tiny = /^\d+px$/.test(sizes) && Number.parseInt(sizes, 10) < 100
+
   return (
+    <>
     <Image
       src={src}
       alt={name}
@@ -61,5 +68,11 @@ export function CatalogImage({
         }
       }}
     />
+    {sample && (
+      <span className={`pointer-events-none absolute bottom-1 left-1 z-[1] rounded bg-black/70 font-bold text-white ${tiny ? "px-1 text-[8px] leading-tight" : "px-1.5 py-0.5 text-[10px]"}`}>
+        {tiny ? "Sample" : "Sample photo"}
+      </span>
+    )}
+    </>
   )
 }
