@@ -13,12 +13,12 @@ type Result<T> = { data: T; error: string | null }
 const GENERIC = "Something went wrong. Please try again."
 const MAX_ADD = 60
 
-/** Library photos are copied only from this project's shared catalogue folder; anything else is dropped. */
+/** Library photos can only be copied from this project's approved catalogue folders. */
 function safeSuggestionImage(value: unknown): string | null {
   return safeLibraryPhoto(value, process.env.APP_SUPABASE_URL ?? process.env.NEXT_PUBLIC_APP_SUPABASE_URL)
 }
 
-/** The draft keeps the product description only; photo credits live on /photo-credits, not in vendor-editable text. */
+/** Photo credits are maintained on /photo-credits, not in vendor-editable product text. */
 function draftDescription(description: unknown): string | null {
   return typeof description === "string" ? description.trim().slice(0, 300) || null : null
 }

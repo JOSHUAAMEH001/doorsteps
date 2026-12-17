@@ -216,7 +216,7 @@ export type VendorOrder = {
   rider?: { name: string | null; avatarUrl: string | null } | null
 }
 
-export type VendorMenuItem = { id: string; name: string; description: string | null; price: number; image_url: string | null; video_url: string | null; is_available: boolean; category: string | null; category_id: string | null; stock_quantity: number | null; brand: string | null; size: string | null; sku: string | null }
+export type VendorMenuItem = { id: string; name: string; description: string | null; price: number; image_url: string | null; additional_image_url: string | null; image_mode: "collage" | "separate"; video_url: string | null; is_available: boolean; category: string | null; category_id: string | null; stock_quantity: number | null; brand: string | null; size: string | null; sku: string | null }
 
 export type VendorWorkspace = {
   vendor: VendorRow | null
@@ -228,16 +228,18 @@ const EMPTY_VENDOR: VendorWorkspace = { vendor: null, orders: [], menu: [] }
 
 const MENU_COLUMNS = "id, name, description, price, image_url, is_available, category, category_id, stock_quantity, brand, size, sku"
 
-/** Postgres "undefined column": the video_url migration hasn't been applied yet. */
+/** Postgres "undefined column": optional media/gallery migrations may be pending. */
 function isMissingColumn(error: { code?: string } | null | undefined) {
   return error?.code === "42703"
 }
 
 async function loadMenu(supabase: Caller["supabase"], vendorId: string) {
+  const withGallery = await supabase.from("menu_items").select(`${MENU_COLUMNS}, video_url, image_mode, additional_image_url`).eq("vendor_id", vendorId).order("name")
+  if (!isMissingColumn(withGallery.error)) return withGallery
   const withVideo = await supabase.from("menu_items").select(`${MENU_COLUMNS}, video_url`).eq("vendor_id", vendorId).order("name")
-  if (!isMissingColumn(withVideo.error)) return withVideo
+  if (!isMissingColumn(withVideo.error)) return { ...withVideo, data: (withVideo.data ?? []).map((row) => ({ ...row, image_mode: "separate" as const, additional_image_url: null as string | null })) }
   const plain = await supabase.from("menu_items").select(MENU_COLUMNS).eq("vendor_id", vendorId).order("name")
-  return { ...plain, data: (plain.data ?? []).map((row) => ({ ...row, video_url: null as string | null })) }
+  return { ...plain, data: (plain.data ?? []).map((row) => ({ ...row, video_url: null as string | null, image_mode: "separate" as const, additional_image_url: null as string | null })) }
 }
 
 /** Public URL prefix for files a vendor uploaded into their own folder. */
@@ -322,6 +324,8 @@ export type MenuItemInput = {
   size?: string | null
   sku?: string | null
   image_url: string | null
+  additional_image_url: string | null
+  image_mode: "collage" | "separate"
   video_url: string | null
   stock_quantity: number | null
   is_available: boolean
@@ -342,7 +346,7 @@ function checkMedia(value: string | null | undefined, kind: "Photo" | "Video", v
   return { url }
 }
 
-function cleanMenuInput(input: MenuItemInput, vendorId: string, current: { image_url: string | null; video_url: string | null }): MenuItemInput | { error: string } {
+function cleanMenuInput(input: MenuItemInput, vendorId: string, current: { image_url: string | null; additional_image_url: string | null; video_url: string | null }): MenuItemInput | { error: string } {
   const name = String(input.name ?? "").trim()
   if (name.length < 2 || name.length > 80) return { error: "Name must be 2–80 characters." }
   const price = Number(input.price)
@@ -358,16 +362,20 @@ function cleanMenuInput(input: MenuItemInput, vendorId: string, current: { image
   const category = String(input.category ?? "").trim().slice(0, 40) || null
   const image = checkMedia(input.image_url, "Photo", vendorId, current.image_url)
   if ("error" in image) return image
+  const additionalImage = checkMedia(input.additional_image_url, "Photo", vendorId, current.additional_image_url)
+  if ("error" in additionalImage) return additionalImage
+  if (input.image_mode !== "collage" && input.image_mode !== "separate") return { error: "Choose a valid product photo mode." }
   const video = checkMedia(input.video_url, "Video", vendorId, current.video_url)
   if ("error" in video) return video
   const image_url = image.url
+  const additional_image_url = input.image_mode === "separate" ? additionalImage.url : null
   const video_url = video.url
   let stock_quantity: number | null = null
   if (input.stock_quantity !== null && input.stock_quantity !== undefined && String(input.stock_quantity) !== "") {
     stock_quantity = Number(input.stock_quantity)
     if (!Number.isInteger(stock_quantity) || stock_quantity < 0) return { error: "Stock must be a whole number, 0 or more." }
   }
-  return { name, description, price: Math.round(price * 100) / 100, category, category_id, brand, size, sku, image_url, video_url, stock_quantity, is_available: Boolean(input.is_available) }
+  return { name, description, price: Math.round(price * 100) / 100, category, category_id, brand, size, sku, image_url, additional_image_url, image_mode: input.image_mode, video_url, stock_quantity, is_available: Boolean(input.is_available) }
 }
 
 /** Vendors create or edit items on their own menu. RLS also limits this to their store. */
@@ -377,13 +385,13 @@ export async function vendorSaveMenuItem(itemId: string | null, input: MenuItemI
   if (!caller.vendorId) return { data: null, error: "Your account isn't linked to a store yet." }
   const vendorId = caller.vendorId
   try {
-    let current: { image_url: string | null; video_url: string | null } = { image_url: null, video_url: null }
+    let current: { image_url: string | null; additional_image_url: string | null; video_url: string | null } = { image_url: null, additional_image_url: null, video_url: null }
     if (itemId) {
       const existing = await loadMenu(caller.supabase, vendorId)
       if (existing.error) return fail(null, existing.error, "vendor load menu item failed")
       const row = (existing.data ?? []).find((m) => m.id === itemId)
       if (!row) return { data: null, error: "That item wasn't found on your menu." }
-      current = { image_url: row.image_url ?? null, video_url: row.video_url ?? null }
+      current = { image_url: row.image_url ?? null, additional_image_url: row.additional_image_url ?? null, video_url: row.video_url ?? null }
     }
     const clean = cleanMenuInput(input, vendorId, current)
     if ("error" in clean) return { data: null, error: clean.error }
@@ -393,9 +401,10 @@ export async function vendorSaveMenuItem(itemId: string | null, input: MenuItemI
     ).select("id").maybeSingle()
     let { data, error } = await write(clean)
     if (isMissingColumn(error)) {
+      if (clean.additional_image_url) return { data: null, error: "Second-photo storage isn't enabled yet. You can still save one product photo." }
       if (clean.video_url) return { data: null, error: "Product videos aren't switched on yet. Save with a photo for now." }
-      const { video_url: _skip, ...withoutVideo } = clean
-      ;({ data, error } = await write(withoutVideo))
+      const { video_url: _skipVideo, image_mode: _skipMode, additional_image_url: _skipAdditional, ...legacy } = clean
+      ;({ data, error } = await write(legacy))
     }
     if (error) return fail(null, error, "vendor save menu item failed")
     return data ? { data: null, error: null } : { data: null, error: "That item wasn't found on your menu." }

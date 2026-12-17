@@ -33,7 +33,7 @@ import { NotificationsScreen } from "@/components/screens/notifications-screen"
 import { ProfileScreen } from "@/components/screens/profile-screen"
 import { SupportScreen } from "@/components/screens/support-screen"
 import { SettingsScreen } from "@/components/screens/settings-screen"
-import { BrandLogo } from "@/components/brand/logo"
+import { BrandLogo, LogoMark } from "@/components/brand/logo"
 import { cn } from "@/lib/utils"
 import { useSignOut } from "@/components/dashboard/shell"
 import { CartConflictDialog } from "@/components/app/cart-conflict-dialog"
@@ -174,15 +174,15 @@ export function AppShell() {
       <OrderingClosedDialog />
       <CartConflictDialog />
       {showDesktopNav ? <DesktopSidebar /> : null}
-      <div className={cn("flex min-h-0 min-w-0 flex-1 flex-col", showDesktopNav && "lg:ml-[240px]")}>
-        {showDesktopNav ? <MobileHeader /> : null}
+      <div className={cn("flex min-h-0 min-w-0 flex-1 flex-col", showDesktopNav && "md:ml-[76px] lg:ml-[240px]")}>
+        {showDesktopNav ? <MobileHeader key={screen} /> : null}
         {showDesktopNav ? <DesktopSearchBar /> : null}
         <main
           id="app-scroll"
           key={screen}
           className={cn(
             "no-scrollbar min-h-0 flex-1 overflow-y-auto",
-            showNav && "pb-2 lg:pb-0",
+            showNav && "pb-2 md:pb-0",
           )}
         >
           <div className={cn("doors-fade-in mx-auto min-h-full w-full", showDesktopNav && "max-w-[1280px]")}>
@@ -213,33 +213,37 @@ function NavigationItems({ onNavigate }: { onNavigate: () => void }) {
               type="button"
               onClick={() => { navigate(item.screen); onNavigate() }}
               aria-current={active ? "page" : undefined}
+              aria-label={item.label}
+              title={item.label}
               className={cn(
-                "flex min-h-11 items-center gap-3 rounded-xl px-3 text-left text-sm font-semibold transition-colors",
+                "flex min-h-11 items-center justify-center gap-3 rounded-xl px-2 text-left text-sm font-semibold transition-colors lg:justify-start lg:px-3",
                 active ? "bg-[#D71920]/10 text-[#D71920]" : "text-muted-foreground hover:bg-secondary hover:text-foreground",
               )}
             >
-              <Icon aria-hidden="true" className="size-5" />
-              <span className="flex-1">{item.label}</span>
-              {item.screen === "cart" && cartCount > 0 ? (
-                <span className="rounded-full bg-brand px-2 py-0.5 text-[11px] font-bold text-brand-foreground">{cartCount}</span>
-              ) : null}
-              {item.screen === "notifications" && unread > 0 ? (
-                <span aria-label={`${unread} unread`} className="rounded-full bg-brand px-2 py-0.5 text-[11px] font-bold text-brand-foreground">{unread > 9 ? "9+" : unread}</span>
-              ) : null}
+              <span className="relative">
+                <Icon aria-hidden="true" className="size-5" />
+                {item.screen === "cart" && cartCount > 0 ? (
+                  <span className="absolute -right-2 -top-2 rounded-full bg-brand px-1.5 py-0.5 text-[10px] font-bold text-brand-foreground lg:static lg:ml-2 lg:px-2 lg:text-[11px]">{cartCount}</span>
+                ) : null}
+                {item.screen === "notifications" && unread > 0 ? (
+                  <span aria-label={`${unread} unread`} className="absolute -right-2 -top-2 rounded-full bg-brand px-1.5 py-0.5 text-[10px] font-bold text-brand-foreground lg:static lg:ml-2 lg:px-2 lg:text-[11px]">{unread > 9 ? "9+" : unread}</span>
+                ) : null}
+              </span>
+              <span className="flex-1 md:sr-only lg:not-sr-only">{item.label}</span>
             </button>
           )
         })}
       </nav>
       <div className="mt-auto flex flex-col gap-1.5">
-        <InstallEntry variant="menu" />
+        <InstallEntry variant="menu" className="md:hidden lg:flex" />
         <button
           type="button"
           onClick={() => { onNavigate(); void signOut() }}
           disabled={signingOut}
-          className="flex min-h-11 items-center gap-3 rounded-xl px-3 text-left text-sm font-semibold text-muted-foreground transition-colors hover:bg-secondary hover:text-foreground disabled:opacity-60"
+          className="flex min-h-11 items-center justify-center gap-3 rounded-xl px-2 text-left text-sm font-semibold text-muted-foreground transition-colors hover:bg-secondary hover:text-foreground disabled:opacity-60 lg:justify-start lg:px-3"
         >
           <LogOut aria-hidden="true" className="size-5" />
-          {signingOut ? "Signing out…" : "Logout"}
+          <span className="md:sr-only lg:not-sr-only">{signingOut ? "Signing out…" : "Logout"}</span>
         </button>
       </div>
     </>
@@ -249,9 +253,10 @@ function NavigationItems({ onNavigate }: { onNavigate: () => void }) {
 function DesktopSidebar() {
   const { navigate } = useApp()
   return (
-    <aside className="fixed inset-y-0 left-0 z-40 hidden w-[240px] flex-col border-r border-border bg-background px-4 py-6 lg:flex">
-      <button type="button" onClick={() => navigate("home")} aria-label="DOORS home" className="mb-8 flex items-center px-2 py-1 text-left">
-        <BrandLogo tone="red" className="h-8" />
+    <aside className="fixed inset-y-0 left-0 z-40 hidden w-[76px] flex-col border-r border-border bg-background px-2 py-6 md:flex lg:w-[240px] lg:px-4">
+      <button type="button" onClick={() => navigate("home")} aria-label="DOORS home" className="mb-8 flex items-center justify-center px-2 py-1 text-left lg:justify-start">
+        <LogoMark className="size-9 rounded-xl lg:hidden" />
+        <BrandLogo tone="red" className="hidden h-8 lg:block" />
       </button>
       <NavigationItems onNavigate={() => {}} />
     </aside>
@@ -260,7 +265,7 @@ function DesktopSidebar() {
 
 function MobileHeader() {
   const [open, setOpen] = useState(false)
-  const { screen, navigate } = useApp()
+  const { navigate } = useApp()
 
   useEffect(() => {
     if (!open) return
@@ -271,11 +276,10 @@ function MobileHeader() {
     return () => window.removeEventListener("keydown", handleKeyDown)
   }, [open])
 
-  useEffect(() => { setOpen(false) }, [screen])
 
   return (
     <>
-      <header className="flex h-14 shrink-0 items-center border-b border-border bg-background px-3 lg:hidden">
+      <header className="flex h-14 shrink-0 items-center border-b border-border bg-background px-3 md:hidden">
         <button type="button" aria-label="Open navigation menu" aria-expanded={open} onClick={() => setOpen(true)} className="inline-flex size-11 items-center justify-center rounded-xl text-[#D71920] hover:bg-brand-soft focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand">
           <Menu aria-hidden="true" className="size-6" />
         </button>
@@ -309,7 +313,7 @@ function DesktopSearchBar() {
   }
 
   return (
-    <header className="sticky top-0 z-30 hidden h-[76px] shrink-0 items-center border-b border-border bg-background/95 px-8 lg:flex">
+    <header className="sticky top-0 z-30 hidden h-[76px] shrink-0 items-center border-b border-border bg-background/95 px-4 md:flex lg:px-8">
       <form onSubmit={handleSubmit} role="search" className="mx-auto flex w-full max-w-[1280px] items-center">
         <label className="flex h-11 w-full max-w-xl items-center gap-3 rounded-xl border border-border bg-secondary/70 px-4 text-muted-foreground focus-within:border-brand">
           <Search aria-hidden="true" className="size-4 shrink-0" />

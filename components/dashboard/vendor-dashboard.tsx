@@ -1,6 +1,6 @@
 "use client"
 
-import { useEffect, useMemo, useRef, useState, type ChangeEvent, type FormEvent } from "react"
+import { useCallback, useEffect, useMemo, useRef, useState, type ChangeEvent, type FormEvent } from "react"
 import useSWR from "swr"
 import {
   BarChart3,
@@ -42,8 +42,8 @@ import { OrderAlarmBanner, useOrderAlarm } from "@/components/dashboard/order-al
 import { CatalogImage } from "@/components/app/catalog-image"
 import { confirmSamplePhotoPublish } from "@/lib/catalog-photos"
 import { PersonAvatar } from "@/components/person-avatar"
-import { MAX_VIDEO_MB, MAX_VIDEO_SECONDS, uploadEditedPhoto, uploadMenuMedia, type MediaKind } from "@/lib/menu-media"
-import { ImageEditor } from "@/components/dashboard/image-editor"
+import { MAX_VIDEO_MB, MAX_VIDEO_SECONDS, uploadMenuMedia, type MediaKind } from "@/lib/menu-media"
+import { ProductPhotoStudio } from "@/components/dashboard/product-photo-studio"
 import { SuggestionPicker, BusinessCategoriesCard, ProductCategorySelect } from "@/components/dashboard/vendor-catalog-ui"
 import { AdminPreviewBar, DashboardShell, type NavItem, type ShellNotice } from "@/components/dashboard/shell"
 import {
@@ -512,47 +512,25 @@ function MenuItemEditor({ item, vendorId, categories, onClose, onSaved, onError 
     size: item?.size ?? "",
     sku: item?.sku ?? "",
     image_url: item?.image_url ?? "",
+    additional_image_url: item?.additional_image_url ?? "",
+    image_mode: item ? (item.image_mode === "collage" ? "collage" as const : "separate" as const) : "collage" as const,
     video_url: item?.video_url ?? "",
     stock_quantity: item?.stock_quantity !== null && item?.stock_quantity !== undefined ? String(item.stock_quantity) : "",
     is_available: item?.is_available ?? true,
   })
   const [busy, setBusy] = useState(false)
+  const [photoBusy, setPhotoBusy] = useState(false)
   const [uploading, setUploading] = useState<MediaKind | null>(null)
-  const [editingPhoto, setEditingPhoto] = useState<Blob | null>(null)
+  const handlePhotoBusyChange = useCallback((value: boolean) => setPhotoBusy(value), [])
 
-  async function uploadEdited(photo: Blob) {
-    setEditingPhoto(null)
-    if (!vendorId) { onError("Your account isn't linked to a store yet."); return }
-    setUploading("photo")
-    const result = await uploadEditedPhoto(photo, vendorId)
-    setUploading(null)
-    if ("error" in result) onError(result.error)
-    else setForm((f) => ({ ...f, image_url: result.url }))
-  }
-
-  async function adjustCurrent() {
-    try {
-      const res = await fetch(form.image_url, { cache: "force-cache" })
-      if (!res.ok) throw new Error(String(res.status))
-      setEditingPhoto(await res.blob())
-    } catch {
-      onError("Couldn't open the current photo. Choose a new one instead.")
-    }
-  }
-
-  async function pick(kind: MediaKind, file: File | undefined) {
+  async function pickVideo(file: File | undefined) {
     if (!file) return
     if (!vendorId) { onError("Your account isn't linked to a store yet."); return }
-    if (kind === "photo" && file.type.startsWith("image/") && file.type !== "image/gif") {
-      if (file.size > 15 * 1024 * 1024) { onError("That photo is too large (max 15 MB)."); return }
-      setEditingPhoto(file)
-      return
-    }
-    setUploading(kind)
-    const result = await uploadMenuMedia(file, kind, vendorId)
+    setUploading("video")
+    const result = await uploadMenuMedia(file, "video", vendorId)
     setUploading(null)
     if ("error" in result) onError(result.error)
-    else setForm((f) => ({ ...f, [kind === "photo" ? "image_url" : "video_url"]: result.url }))
+    else setForm((f) => ({ ...f, video_url: result.url }))
   }
   const set = (key: keyof typeof form) => (e: ChangeEvent<HTMLInputElement | HTMLTextAreaElement>) => setForm((f) => ({ ...f, [key]: e.target.value }))
 
@@ -576,6 +554,8 @@ function MenuItemEditor({ item, vendorId, categories, onClose, onSaved, onError 
       size: form.size || null,
       sku: form.sku || null,
       image_url: form.image_url || null,
+      additional_image_url: form.additional_image_url || null,
+      image_mode: form.image_mode,
       video_url: form.video_url || null,
       stock_quantity: form.stock_quantity === "" ? null : Number(form.stock_quantity),
       is_available: form.is_available,
@@ -618,28 +598,26 @@ function MenuItemEditor({ item, vendorId, categories, onClose, onSaved, onError 
           <label className={labelClass}>SKU (optional)<input maxLength={40} value={form.sku} onChange={set("sku")} className={inputClass} /></label>
           <ProductCategorySelect value={form.category_id} onChange={(id, name) => setForm((f) => ({ ...f, category_id: id, category: id ? name : f.category }))} className={inputClass} />
           <datalist id="menu-categories">{categories.map((c) => <option key={c} value={c} />)}</datalist>
-          <div className="grid grid-cols-2 gap-3">
-            <MediaPicker
-              kind="photo"
-              name={form.name || "New item"}
-              url={form.image_url}
-              uploading={uploading === "photo"}
-              disabled={uploading !== null}
-              onPick={(file) => void pick("photo", file)}
-              onRemove={() => setForm((f) => ({ ...f, image_url: "" }))}
-              onAdjust={() => void adjustCurrent()}
-            />
-            <MediaPicker
-              kind="video"
-              name={form.name || "New item"}
-              url={form.video_url}
-              uploading={uploading === "video"}
-              disabled={uploading !== null}
-              onPick={(file) => void pick("video", file)}
-              onRemove={() => setForm((f) => ({ ...f, video_url: "" }))}
-            />
-          </div>
-          <p className="-mt-1 text-[11px] text-muted-foreground">Take a photo or pick one from your gallery. Videos: up to {MAX_VIDEO_SECONDS} seconds, {MAX_VIDEO_MB} MB.</p>
+          <ProductPhotoStudio
+            vendorId={vendorId}
+            name={form.name || "New item"}
+            imageUrl={form.image_url}
+            additionalImageUrl={form.additional_image_url}
+            mode={form.image_mode}
+            onChange={(photos) => setForm((current) => ({ ...current, image_url: photos.imageUrl, additional_image_url: photos.additionalImageUrl, image_mode: photos.mode }))}
+            onBusyChange={handlePhotoBusyChange}
+            onError={onError}
+          />
+          <MediaPicker
+            kind="video"
+            name={form.name || "New item"}
+            url={form.video_url}
+            uploading={uploading === "video"}
+            disabled={uploading !== null}
+            onPick={(file) => void pickVideo(file)}
+            onRemove={() => setForm((f) => ({ ...f, video_url: "" }))}
+          />
+          <p className="-mt-1 text-[11px] text-muted-foreground">Take a video or pick one from your gallery. Up to {MAX_VIDEO_SECONDS} seconds, {MAX_VIDEO_MB} MB.</p>
           <label className="flex items-center gap-2.5 text-sm font-semibold text-foreground">
             <input type="checkbox" checked={form.is_available} onChange={(e) => setForm((f) => ({ ...f, is_available: e.target.checked }))} className="size-4 accent-[var(--brand)]" />
             Available to order
@@ -647,10 +625,9 @@ function MenuItemEditor({ item, vendorId, categories, onClose, onSaved, onError 
         </div>
         <div className="mt-5 flex gap-2">
           <ActionButton variant="secondary" onClick={onClose} className="flex-1">Cancel</ActionButton>
-          <ActionButton type="submit" busy={busy} disabled={uploading !== null} className="flex-1">{uploading ? "Uploading…" : item ? "Save changes" : "Add to menu"}</ActionButton>
+          <ActionButton type="submit" busy={busy || photoBusy} disabled={uploading !== null || photoBusy} className="flex-1">{photoBusy ? "Processing photos…" : uploading ? "Uploading…" : item ? "Save changes" : "Add to menu"}</ActionButton>
         </div>
       </form>
-      {editingPhoto ? <ImageEditor source={editingPhoto} onCancel={() => setEditingPhoto(null)} onDone={(b) => void uploadEdited(b)} /> : null}
     </div>
   )
 }

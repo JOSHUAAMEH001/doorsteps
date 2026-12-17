@@ -2,7 +2,7 @@
 
 import { ArrowLeft, Minus, Plus } from "lucide-react"
 import { CatalogImage } from "@/components/app/catalog-image"
-import { useState } from "react"
+import { useEffect, useState } from "react"
 import useSWR from "swr"
 import { getMenuItem } from "@/app/actions/catalog"
 import { formatNaira, type Product } from "@/lib/data"
@@ -28,6 +28,12 @@ export function ProductScreen() {
   const videoUrl = row?.video_url ?? null
   const [qty, setQty] = useState(1)
   const [note, setNote] = useState("")
+  const [galleryIndex, setGalleryIndex] = useState(0)
+  const gallery = row
+    ? (row.image_mode === "separate" ? [row.image_url, row.additional_image_url] : [row.image_url]).filter((url): url is string => Boolean(url))
+    : []
+
+  useEffect(() => { setGalleryIndex(0) }, [params.productId])
 
   if (error) return <div className="flex min-h-full flex-col"><ScreenHeader title="Menu item" /><p role="alert" className="p-6 text-sm text-muted-foreground">We couldn&apos;t load this item. Check your connection and try again.</p></div>
   if (isLoading) return (
@@ -49,11 +55,11 @@ export function ProductScreen() {
       <div className="no-scrollbar flex-1 overflow-y-auto pb-4">
         {/* Image */}
         <div className="relative h-72 w-full bg-secondary">
-          <CatalogImage name={product.name} imageUrl={product.image} sizes="(min-width: 1024px) 720px, 100vw" priority fallbackClassName="text-2xl" />
+          <CatalogImage name={product.name} imageUrl={gallery[galleryIndex] ?? product.image} sizes="(min-width: 1024px) 720px, 100vw" priority fallbackClassName="text-2xl" />
           {videoUrl ? (
             <video
               src={videoUrl}
-              poster={product.image || undefined}
+              poster={gallery[galleryIndex] || product.image || undefined}
               controls
               playsInline
               muted
@@ -71,6 +77,15 @@ export function ProductScreen() {
             <ArrowLeft className="h-5 w-5" />
           </button>
         </div>
+        {gallery.length > 1 ? (
+          <div className="flex gap-2 overflow-x-auto px-4 pt-3" role="group" aria-label="Product photos">
+            {gallery.map((url, index) => (
+              <button key={`${url}-${index}`} type="button" aria-pressed={galleryIndex === index} aria-label={`Show ${product.name} photo ${index + 1}`} onClick={() => setGalleryIndex(index)} className={`size-16 shrink-0 overflow-hidden rounded-xl border-2 bg-secondary ${galleryIndex === index ? "border-brand" : "border-transparent"}`}>
+                <CatalogImage name={`${product.name} photo ${index + 1}`} imageUrl={url} sizes="64px" />
+              </button>
+            ))}
+          </div>
+        ) : null}
 
         <div className="px-5 pt-5">
           <div className="flex items-start justify-between gap-3">
