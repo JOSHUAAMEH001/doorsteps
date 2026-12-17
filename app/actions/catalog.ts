@@ -31,17 +31,25 @@ export async function getVendors(category?: string) {
 export async function getMenuItem(id: string) {
   const supabase = await createClient()
   const columns = 'id, vendor_id, name, description, price, image_url, is_available'
-  const withVideo = await supabase
+  const withGallery = await supabase
     .from('menu_items')
-    .select(`${columns}, video_url`)
+    .select(`${columns}, video_url, image_mode, additional_image_url`)
     .eq('id', id)
     .eq('is_available', true)
     .single()
-  // 42703 = video_url column not added yet; fall back so the product page still works.
-  const { data, error } = withVideo.error?.code === '42703'
-    ? await supabase.from('menu_items').select(columns).eq('id', id).eq('is_available', true).single()
-        .then((r) => ({ ...r, data: r.data ? { ...r.data, video_url: null as string | null } : null }))
-    : withVideo
+  let data = withGallery.data
+  let error = withGallery.error
+  if (error?.code === '42703') {
+    const withVideo = await supabase.from('menu_items').select(`${columns}, video_url`).eq('id', id).eq('is_available', true).single()
+    if (withVideo.error?.code === '42703') {
+      const legacy = await supabase.from('menu_items').select(columns).eq('id', id).eq('is_available', true).single()
+      data = legacy.data ? { ...legacy.data, video_url: null, image_mode: 'separate', additional_image_url: null } : null
+      error = legacy.error
+    } else {
+      data = withVideo.data ? { ...withVideo.data, image_mode: 'separate', additional_image_url: null } : null
+      error = withVideo.error
+    }
+  }
   if (error) {
     console.error("[catalog] Failed to load menu item", error)
     throw new Error("Could not load. Please refresh.")

@@ -77,38 +77,48 @@ export async function uploadMenuMedia(file: File, kind: MediaKind, vendorId: str
   }
 
   const path = `vendors/${vendorId}/${crypto.randomUUID()}.${ext}`
-  const supabase = createClient()
-  const { error } = await supabase.storage.from(BUCKET).upload(path, body, {
-    contentType: ext === "jpg" ? "image/jpeg" : file.type,
-    cacheControl: "31536000",
-    upsert: false,
-  })
-  if (error) {
-    console.error("[menu-media] upload failed", error)
-    if (/row-level security|unauthorized|not allowed|403/i.test(error.message)) {
-      return { error: "Uploads aren't switched on for your store yet. Contact DOORS support." }
+  try {
+    const supabase = createClient()
+    const { error } = await supabase.storage.from(BUCKET).upload(path, body, {
+      contentType: ext === "jpg" ? "image/jpeg" : file.type,
+      cacheControl: "31536000",
+      upsert: false,
+    })
+    if (error) {
+      console.error("[menu-media] upload failed", error)
+      if (/row-level security|unauthorized|not allowed|403/i.test(error.message)) {
+        return { error: "Uploads aren't switched on for your store yet. Contact DOORS support." }
+      }
+      if (/size|too large|413/i.test(error.message)) return { error: "That file is too large." }
+      return { error: "Upload failed. Check your connection and try again." }
     }
-    if (/size|too large|413/i.test(error.message)) return { error: "That file is too large." }
+    return { url: supabase.storage.from(BUCKET).getPublicUrl(path).data.publicUrl }
+  } catch (error) {
+    console.error("[menu-media] upload threw", error)
     return { error: "Upload failed. Check your connection and try again." }
   }
-  return { url: supabase.storage.from(BUCKET).getPublicUrl(path).data.publicUrl }
 }
 
 /** Uploads a photo that already went through the editor (square WebP/JPEG). Returns its public URL or a friendly error. */
 export async function uploadEditedPhoto(photo: Blob, vendorId: string): Promise<{ url: string } | { error: string }> {
   if (photo.size > 2 * 1024 * 1024) return { error: "That photo is still too large. Zoom out or try another picture." }
   const ext = photo.type === "image/webp" ? "webp" : "jpg"
-  // Named by the picture's own fingerprint, so uploading the same picture twice stores it once.
-  const digest = await crypto.subtle.digest("SHA-256", await photo.arrayBuffer()).catch(() => null)
-  const name = digest ? Array.from(new Uint8Array(digest).slice(0, 16), (b) => b.toString(16).padStart(2, "0")).join("") : crypto.randomUUID()
-  const path = `vendors/${vendorId}/${name}.${ext}`
-  const supabase = createClient()
-  const { error } = await supabase.storage.from(BUCKET).upload(path, photo, { contentType: ext === "webp" ? "image/webp" : "image/jpeg", cacheControl: "31536000", upsert: false })
-  const alreadyThere = Boolean(error && /already exists|duplicate|409/i.test(error.message))
-  if (error && !alreadyThere) {
-    console.error("[menu-media] edited upload failed", error)
-    if (/row-level security|unauthorized|not allowed|403/i.test(error.message)) return { error: "Uploads aren't switched on for your store yet. Contact DOORS support." }
+  try {
+    // Named by the picture's own fingerprint, so uploading the same picture twice stores it once.
+    const digest = await crypto.subtle.digest("SHA-256", await photo.arrayBuffer()).catch(() => null)
+    const name = digest ? Array.from(new Uint8Array(digest).slice(0, 16), (b) => b.toString(16).padStart(2, "0")).join("") : crypto.randomUUID()
+    const path = `vendors/${vendorId}/${name}.${ext}`
+    const supabase = createClient()
+    const { error } = await supabase.storage.from(BUCKET).upload(path, photo, { contentType: ext === "webp" ? "image/webp" : "image/jpeg", cacheControl: "31536000", upsert: false })
+    const alreadyThere = Boolean(error && /already exists|duplicate|409/i.test(error.message))
+    if (error && !alreadyThere) {
+      console.error("[menu-media] edited upload failed", error)
+      if (/row-level security|unauthorized|not allowed|403/i.test(error.message)) return { error: "Uploads aren't switched on for your store yet. Contact DOORS support." }
+      return { error: "Upload failed. Check your connection and try again." }
+    }
+    return { url: supabase.storage.from(BUCKET).getPublicUrl(path).data.publicUrl }
+  } catch (error) {
+    console.error("[menu-media] edited upload threw", error)
     return { error: "Upload failed. Check your connection and try again." }
   }
-  return { url: supabase.storage.from(BUCKET).getPublicUrl(path).data.publicUrl }
 }
